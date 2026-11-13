@@ -1,0 +1,79 @@
+{
+  "name": "progress-tracker",
+  "productName": "项目进度追踪台",
+  "version": "1.0.0",
+  "description": "多领域项目进度、更新周期与计划生产步骤追踪台",
+  "main": "main.js",
+  "author": {
+    "name": "Li Yuchen"
+  },
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis portable --x64 --publish never",
+    "dist:mac": "electron-builder --mac dmg --universal --publish never"
+  },
+  "devDependencies": {
+    "electron": "^31.7.7",
+    "electron-builder": "^24.13.3"
+  },
+  "dependencies": {
+    "@capacitor/core": "6.1.2",
+    "@capacitor/cli": "6.1.2",
+    "@capacitor/android": "6.1.2"
+  },
+  "build": {
+    "appId": "com.progresstrack.app",
+    "productName": "ProgressTracker",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "www/**/*"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "ProgressTracker-${version}-win-setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "ProgressTracker-${version}-win-portable.${ext}"
+    },
+    "mac": {
+      "icon": "build/icon.png",
+      "category": "public.app-category.productivity",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "identity": null
+    },
+    "dmg": {
+      "artifactName": "ProgressTracker-${version}-mac-${arch}.${ext}"
+    }
+  }
+}

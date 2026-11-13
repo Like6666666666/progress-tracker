@@ -1,0 +1,6 @@
+{
+  "appId": "com.progresstrack.app",
+  "appName": "项目进度追踪台",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
