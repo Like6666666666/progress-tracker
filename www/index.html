@@ -448,6 +448,7 @@ ul{margin:0;padding:0;list-style:none}
   <div class="top-tools">
     <div class="live" title="数据变更即时重算，时钟每秒刷新"><span class="pulse" aria-hidden="true"></span><span id="syncClock">--:--:--</span> 本地实时</div>
     <input class="search" id="searchInput" type="search" placeholder="搜索项目 / 负责人" aria-label="搜索项目">
+    <button class="btn line" id="btnUpdate" hidden title="发现新版本"></button>
     <button class="btn primary" id="btnNew">新建项目</button>
   </div>
 </header>
@@ -792,6 +793,128 @@ function loadState(){
 }
 function saveState(){
   try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+}
+
+/* ===== 版本与实时更新（下载源写死，不做任何配置） ===== */
+const APP_VERSION = '1.3.0';
+const UPDATE_SRC = Object.freeze({
+  repo: 'Like6666666666/progress-tracker',
+  api: 'https://api.github.com/repos/Like6666666666/progress-tracker/releases/latest',
+  page: 'https://github.com/Like6666666666/progress-tracker/releases/latest',
+  base: 'https://github.com/Like6666666666/progress-tracker/releases/download/v{v}/',
+  assets: [
+    ['Windows 安装版','win','ProgressTracker-{v}-win-setup.exe'],
+    ['Windows 免安装','win','ProgressTracker-{v}-win-portable.exe'],
+    ['macOS 通用 DMG','mac','ProgressTracker-{v}-mac-universal.dmg'],
+    ['Android APK','android','ProgressTracker-{v}-android.apk']
+  ],
+  interval: 15 * 60 * 1000
+});
+const UPD_KEY = 'progresstrack.update';
+let updInfo = null;
+let updTimer = null;
+
+function detectPlatform(){
+  const ua = (navigator.userAgent || '').toLowerCase();
+  if (/android/.test(ua)) return 'android';
+  if (/iphone|ipad|ipod/.test(ua)) return 'ios';
+  if (/mac os x|macintosh/.test(ua)) return 'mac';
+  if (/windows|win32|win64/.test(ua)) return 'win';
+  return 'web';
+}
+function assetUrl(ver, tpl){ return UPDATE_SRC.base.replace('{v}', ver) + tpl.replace('{v}', ver); }
+function parseVer(str){
+  const m = String(str || '').match(/(\d+)\.(\d+)\.(\d+)/);
+  return m ? [+m[1], +m[2], +m[3]] : null;
+}
+function isNewer(a, b){
+  const x = parseVer(a), y = parseVer(b);
+  if (!x || !y) return false;
+  for (let i = 0; i < 3; i++) { if (x[i] !== y[i]) return x[i] > y[i]; }
+  return false;
+}
+function readUpdCache(){
+  try{ const o = JSON.parse(localStorage.getItem(UPD_KEY) || 'null'); return o && o.ver ? o : null; }catch(e){ return null; }
+}
+function saveUpdCache(o){
+  try{ localStorage.setItem(UPD_KEY, JSON.stringify(o)); }catch(e){}
+}
+function updWhen(c){
+  if (!c || !c.at) return '还没检查过';
+  const ts = typeof c.at === 'number' ? c.at : Date.parse(c.at);
+  return isNaN(ts) ? '刚刚' : rel(ts);
+}
+function updStateText(){
+  if (updInfo && isNewer(updInfo.ver, APP_VERSION)) return '已发现新版本 v' + updInfo.ver + '，点上方按钮直接下载。';
+  const at = updWhen(updInfo || readUpdCache());
+  if (updInfo) return '已是最新版本 v' + APP_VERSION + ' · 上次检查 ' + at;
+  return '还没检查过（首次检查在启动后自动进行）';
+}
+function renderUpdChip(){
+  const b = document.getElementById('btnUpdate');
+  if (!b) return;
+  const newer = updInfo && isNewer(updInfo.ver, APP_VERSION);
+  b.hidden = !newer;
+  if (newer) {
+    b.textContent = '新版本 v' + updInfo.ver + ' · 下载';
+    b.classList.add('primary');
+  }
+}
+function updPickUrl(){
+  const newer = !!(updInfo && isNewer(updInfo.ver, APP_VERSION));
+  return {
+    ver: newer ? updInfo.ver : null,
+    platform: detectPlatform(),
+    url: newer && updInfo.url ? updInfo.url : UPDATE_SRC.page
+  };
+}
+function openDownload(e){
+  const t = updPickUrl();
+  let target = t.url;
+  if (t.ver) {
+    const hit = UPDATE_SRC.assets.find(a => a[1] === t.platform);
+    if (hit) target = assetUrl(t.ver, hit[2]);
+  }
+  if (typeof window !== 'undefined' && window.open) {
+    const w = window.open(target, '_blank', 'noopener');
+    if (!w) location.href = target;
+  } else { location.href = target; }
+  toast('正在打开 ' + (t.platform === 'web' ? '下载页' : '对应平台的安装包'));
+}
+async function checkUpdate(manual){
+  const btn = document.querySelector('[data-update-check]');
+  if (manual && btn) { btn.disabled = true; btn.textContent = '检查中…'; }
+  try{
+    const res = await fetch(UPDATE_SRC.api, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const rel = await res.json();
+    const ver = String(rel.tag_name || '').replace(/^v/i, '');
+    if (!parseVer(ver)) throw new Error('版本号无法识别');
+    const asset = (rel.assets || []).find(x => {
+      const hit = UPDATE_SRC.assets.find(a => a[1] === detectPlatform());
+      return hit && String(x.name || '').includes(hit[2].split('{v}')[1]);
+    });
+    updInfo = { ver: ver, at: Date.now(), url: asset ? asset.browser_download_url : rel.html_url || UPDATE_SRC.page, notes: String(rel.body || '').slice(0, 400) };
+    saveUpdCache(updInfo);
+    renderUpdChip();
+    const st = document.getElementById('updState');
+    if (st) st.textContent = updStateText();
+    if (manual) toast(isNewer(ver, APP_VERSION) ? '发现新版本 v' + ver : '已是最新版本 v' + APP_VERSION);
+  }catch(e){
+    if (manual) toast('检查失败：网络或接口不可用');
+  }finally{
+    if (manual && btn) { btn.disabled = false; btn.textContent = '立即检查'; }
+  }
+}
+function initUpdater(){
+  const c = readUpdCache();
+  if (c && c.ver) { updInfo = c; renderUpdChip(); }
+  setTimeout(() => checkUpdate(false), 1500);
+  if (updTimer) clearInterval(updTimer);
+  updTimer = setInterval(() => checkUpdate(false), UPDATE_SRC.interval);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(false); });
+  const b = document.getElementById('btnUpdate');
+  if (b) b.addEventListener('click', openDownload);
 }
 
 /* ===== 计算 ===== */
@@ -1296,6 +1419,22 @@ function viewSettings(){
         </div>
         <p class="hint" style="margin-top:12px">导入会覆盖当前全部项目；建议先导出一份备份。清空后可以随时重新载入 GitHub 项目。</p>
       </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:10px">
+    <div class="panel-head"><h3>应用更新</h3><span class="ph-sub">下载源已写死，无需填写</span></div>
+    <div class="panel-body">
+      <p class="hint" style="margin-bottom:10px">当前版本 <b>v${APP_VERSION}</b> ｜ 检查源 <b>${UPDATE_SRC.repo}</b> 的最新 Release ｜ 每 15 分钟自动检查，切回窗口也会补一次。走 GitHub 公共接口，不需要令牌。</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <button class="btn primary" data-update-check>立即检查</button>
+        <button class="btn line" data-update-open>打开下载页</button>
+      </div>
+      <div class="tbl-wrap"><table class="grid-table">
+        <thead><tr><th style="width:26%">平台</th><th>直链（版本号自动替换）</th></tr></thead>
+        <tbody>${UPDATE_SRC.assets.map(a => `<tr><td>${a[0]}</td><td style="font-size:11.5px;color:var(--ink2);word-break:break-all">${assetUrl('{v}', a[2])}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <p class="hint" id="updState" style="margin-top:10px">${updStateText()}</p>
     </div>
   </div>
 
@@ -2527,6 +2666,10 @@ function toast(msg){
   toast._t = setTimeout(()=> t.classList.remove('on'), 2200);
 }
 
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-update-check]')) { checkUpdate(true); return; }
+  if (e.target.closest('[data-update-open]')) { openDownload(); return; }
+});
 window.addEventListener('hashchange', render);
 document.getElementById('searchInput').addEventListener('input', e => {
   state.filter.q = e.target.value;
@@ -2543,6 +2686,7 @@ setInterval(() => {
 }, 1000);
 
 render();
+initUpdater();
 </script>
 </body>
 </html>
