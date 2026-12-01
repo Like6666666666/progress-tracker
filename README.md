@@ -39,9 +39,9 @@ npm start
 
 流水线在 push 到 main 后自动执行，产物在 Actions 页面的 Artifacts 中：
 
-- Windows：`ProgressTracker-1.1.0-win-setup.exe`（安装版）、`ProgressTracker-1.1.0-win-portable.exe`（免安装）
-- macOS：`ProgressTracker-1.1.0-mac-universal.dmg`（Intel 与 Apple Silicon 通用）
-- Android：`ProgressTracker-1.1.0-android.apk`（debug 签名，需允许「安装未知来源应用」）
+- Windows：`ProgressTracker-1.1.1-win-setup.exe`（安装版）、`ProgressTracker-1.1.1-win-portable.exe`（免安装）
+- macOS：`ProgressTracker-1.1.1-mac-universal.dmg`（Intel 与 Apple Silicon 通用）
+- Android：`ProgressTracker-1.1.1-android.apk`（debug 签名，需允许「安装未知来源应用」）
 
 本地手动打包：
 

@@ -581,84 +581,8 @@ const STEP_TEMPLATES = {
   ]
 };
 
-/* ===== 种子数据（首次打开时按当前时间生成） ===== */
-const SEED_SPECS = [
-  {name:'供应链协同平台 V2.0',      domain:'software',     owner:'张屹',  start:-150, due: 60, target:61, budget:480, spentRatio:1.06, cycle:'weekly',   last:-26*HOUR,  blocked:1, note:'供应商门户联调中'},
-  {name:'移动端会员中心重构',        domain:'software',     owner:'李珂',  start:-90,  due: 20, target:85, budget:260, spentRatio:0.72, cycle:'daily',    last:-38*HOUR,  blocked:0, note:'灰度版本已发布'},
-  {name:'科创园 A 座主体工程',        domain:'construction', owner:'王振国',start:-220, due:150, target:47, budget:8600,spentRatio:0.58, cycle:'weekly',   last:-2*DAY,    blocked:2, note:'三层结构浇筑滞后'},
-  {name:'市政雨污分流改造（三标段）',  domain:'construction', owner:'陈立',  start:-180, due: 40, target:74, budget:3200,spentRatio:0.71, cycle:'weekly',   last:-3*DAY,    blocked:0, note:'管线迁改完成'},
-  {name:'智能门锁主控板 EVT',        domain:'hardware',     owner:'周敏',  start:-120, due: 30, target:57, budget:180, spentRatio:0.64, cycle:'biweekly', last:-4*DAY,    blocked:1, note:'射频指标待整改'},
-  {name:'车载网关样机 DVT',          domain:'hardware',     owner:'赵鹏',  start:-180, due:-10, target:41, budget:320, spentRatio:0.93, cycle:'weekly',   last:-5*DAY,    blocked:3, note:'可靠性试验未通过'},
-  {name:'精密减速器小批试产',        domain:'manufacturing',owner:'孙皓',  start:-100, due: 25, target:81, budget:640, spentRatio:0.68, cycle:'weekly',   last:-30*HOUR,  blocked:0, note:'良率爬坡至 92%'},
-  {name:'城商行数据中台交付',        domain:'consulting',   owner:'吴倩',  start:-160, due: 45, target:65, budget:520, spentRatio:0.75, cycle:'weekly',   last:-12*DAY,   blocked:1, note:'等待客户方接口开放'},
-  {name:'集团流程数字化咨询',        domain:'consulting',   owner:'何静',  start:-60,  due:120, target:34, budget:210, spentRatio:0.55, cycle:'monthly',  last:-3*DAY,    blocked:0, note:'第二阶段方案评审'}
-];
-
+/* ===== 时间与 GitHub 仓库清单（首次打开时据此生成项目） ===== */
 function iso(ts){ return new Date(ts).toISOString(); }
-
-function buildSeed(){
-  const now = Date.now();
-  const projects = SEED_SPECS.map((s, idx) => {
-    const tpl = TEMPLATES[s.domain];
-    const start = now + s.start*DAY;
-    const due   = now + s.due*DAY;
-    const span  = due - start;
-
-    const phases = tpl.phases.map((ph, i) => {
-      const p0 = start + span * (i / tpl.phases.length);
-      const p1 = start + span * ((i+1) / tpl.phases.length);
-      const target = Math.max(0, Math.min(100, s.target + ph.shape));
-      const tasks = tpl.tasks[i].map((tn, k) => {
-        const jitter = (k - 1) * 7 + (i % 2 ? 4 : -4);
-        const done = Math.max(0, Math.min(100, Math.round(target + jitter)));
-        const tdue = p1 + ((k - 1) * 4) * DAY;
-        return {id:`${s.domain}-${idx}-${i}-${k}`, name:tn, done, due:iso(tdue), blocked:false, weight:1};
-      });
-      return {id:`${s.domain}-${idx}-${i}`, name:ph.name, weight:ph.w, start:iso(p0), due:iso(p1), tasks};
-    });
-
-    const allTasks = phases.flatMap(ph => ph.tasks);
-    if (s.blocked) {
-      const pick = allTasks[Math.min(allTasks.length-1, Math.floor(allTasks.length*0.6))];
-      for (let b = 0; b < s.blocked; b++) {
-        const t = allTasks[Math.max(0, Math.min(allTasks.length-1, allTasks.length-1-b))];
-        t.blocked = true;
-      }
-      pick.blocked = true;
-    }
-
-    /* 更新记录：逆推若干次打卡 */
-    const updates = [];
-    const n = 4;
-    for (let u = n; u >= 1; u--) {
-      const back = u * (CYCLES[s.cycle].days * 0.9) * DAY;
-      const base = Math.max(0, s.target - u*6 - 3);
-      updates.push({
-        ts: iso(Math.max(start + DAY, now + s.last - back)),
-        author: s.owner,
-        text: u === 1 ? s.note : `完成阶段检查，整体推进至 ${Math.round(base)}%`,
-        delta: u === 1 ? 6 : 5,
-        progress: base
-      });
-    }
-    updates.push({ts: iso(Math.max(start + HOUR, now + s.last)), author:s.owner, text:s.note, delta:4, progress: s.target});
-
-    return {
-      id:`p${idx+1}`,
-      name:s.name, domain:s.domain, owner:s.owner,
-      start:iso(start), due:iso(due),
-      cycle:s.cycle,
-      budget:s.budget, spent:Math.round(s.budget * s.spentRatio * Math.max(.3, Math.min(1, (now-start)/(due-start)) * 1.25)),
-      phases, updates,
-      createdAt: iso(start)
-    };
-  });
-  projects.forEach(p => {
-    const real = actual(p);
-    p.updates[p.updates.length-1].progress = Math.round(real);
-  });
-  return projects;
-}
 
 const GH_REPOS = [
   {n:"study-vault",f:"Like6666666666/study-vault",d:"",l:"JavaScript",c:"2026-11-10",p:"2026-11-22",u:"https://github.com/Like6666666666/study-vault",s:286697},
@@ -1220,7 +1144,7 @@ function viewCycles(){
   <div class="kpi-row three">
     <div class="kpi brand"><div class="k-lab">在管更新节奏</div><div class="k-val">${state.projects.length}<small>个</small></div><div class="k-foot">按项目类型自动带出默认周期</div></div>
     <div class="kpi ${overdue?'bad':'ok'}"><div class="k-lab">已超期未打卡</div><div class="k-val ${overdue?'c-bad':'c-ok'}">${overdue}<small>个</small></div><div class="k-foot">另有 ${dueSoon} 个今日到期</div></div>
-    <div class="kpi ok"><div class="k-lab">近 30 天打卡</div><div class="k-val c-ok">${last30}<small>次</small></div><div class="k-foot">平均每项目 ${(last30/state.projects.length).toFixed(1)} 次</div></div>
+    <div class="kpi ok"><div class="k-lab">近 30 天打卡</div><div class="k-val c-ok">${last30}<small>次</small></div><div class="k-foot">平均每项目 ${(last30/Math.max(1,state.projects.length)).toFixed(1)} 次</div></div>
   </div>
   <div class="panel"><div class="panel-body flush"><div class="tbl-wrap">
     <table class="grid-table">
@@ -1312,9 +1236,9 @@ function viewSettings(){
           <button class="btn line" data-import>导入 JSON</button>
           <input type="file" id="importFile" accept=".json,application/json" class="sr">
           <button class="btn line" data-github-seed>重新载入 GitHub 项目</button>
-          <button class="btn danger" data-reset>重置为演示数据</button>
+          <button class="btn danger" data-reset>清空全部项目</button>
         </div>
-        <p class="hint" style="margin-top:12px">导入会覆盖当前全部项目；建议先导出一份备份。演示数据仅用于看效果，和你的真实项目无关。</p>
+        <p class="hint" style="margin-top:12px">导入会覆盖当前全部项目；建议先导出一份备份。清空后可以随时重新载入 GitHub 项目。</p>
       </div>
     </div>
   </div>
@@ -2075,11 +1999,12 @@ document.addEventListener('click', function(ev){
     return;
   }
   if (t.closest('[data-reset]')) {
-    openModal('重置演示数据', `
-      <p class="hint" style="font-size:12.5px;line-height:1.7">将清除当前全部项目与更新记录，按当前时间重新生成一组演示数据。此操作不可撤销，建议先导出备份。</p>
-    `, '确认重置', () => {
-      state = {version:1, projects:buildSeed(), closed:[], notes:[], filter:{domain:'all',status:'all',q:'',level:'all'}, createdAt:iso(Date.now())};
-      saveState(); render(); toast('已重置为演示数据');
+    openModal('清空全部项目', `
+      <p class="hint" style="font-size:12.5px;line-height:1.7">将删除全部项目、更新记录与工序，备忘保留。此操作不可撤销，建议先导出备份；清空后可点「重新载入 GitHub 项目」重新生成。</p>
+    `, '确认清空', () => {
+      state.projects = [];
+      state.closed = [];
+      saveState(); render(); toast('项目已清空');
     }, true);
     return;
   }
