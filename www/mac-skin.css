@@ -1,0 +1,47 @@
+/* ===== macOS 原生质感补丁（统一注入，最后一个样式表生效） ===== */
+/* 一体化标题栏：应用顶栏延伸到红绿灯下沿 */
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+body {
+  overscroll-behavior: none;
+}
+/* 原生式细滚动条：平时隐藏，滚动时浮现 */
+::-webkit-scrollbar { width: 11px; height: 11px; background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, .20);
+  border-radius: 8px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(0, 0, 0, .32); background-clip: content-box; }
+::-webkit-scrollbar-thumb:active { background: rgba(0, 0, 0, .44); background-clip: content-box; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+/* 焦点环跟随系统强调色，键盘导航才出现 */
+:focus-visible { outline: 2px solid -webkit-focus-ring-color; outline-offset: 2px; }
+::selection { background: rgba(0, 122, 255, .26); }
+/* 控件手感 */
+button, a[href], [role="button"] {
+  transition: background-color .16s ease, color .16s ease, border-color .16s ease,
+              box-shadow .18s ease, transform .1s ease;
+}
+button:not(:disabled):active, [role="button"]:active { transform: scale(.985); }
+button:disabled { cursor: not-allowed; }
+body { cursor: default; }
+img, svg { -webkit-user-drag: none; }
+/* 尊重系统「减弱动态效果」 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 进度追踪台：顶栏拖动，左侧让出红绿灯 */
+.mac-app .topbar { -webkit-app-region: drag; padding-left: 90px; }
+.mac-app .topbar button, .mac-app .topbar input, .mac-app .topbar select,
+.mac-app .topbar a, .mac-app .topbar .rail { -webkit-app-region: no-drag; }

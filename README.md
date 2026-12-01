@@ -15,6 +15,7 @@
 - 更新周期：日 / 周 / 双周 / 月，超期未更新自动进预警
 - 计划生产步骤：每道工序有计划区间、实际推进、责任人，可增删改，延期进预警
 - 悬浮录入窗：右下角按钮或 Ctrl+K，随手记「开发方向 / 当前进展 / 备忘」，可关联项目与工序
+- 开发流程画布：项目的思维导图式流程图，项目 → 阶段 → 工序三层自动生成，可拖动节点、加子节点、编辑完成度、滚轮缩放、双击空白建节点、一键排布、按计划步骤重建、导出 JSON
 - 组合总览：红黄绿分布、计划与实际对照、风险队列
 - 详情页可跳转对应 GitHub 仓库
 
@@ -39,9 +40,9 @@ npm start
 
 流水线在 push 到 main 后自动执行，产物在 Actions 页面的 Artifacts 中：
 
-- Windows：`ProgressTracker-1.1.1-win-setup.exe`（安装版）、`ProgressTracker-1.1.1-win-portable.exe`（免安装）
-- macOS：`ProgressTracker-1.1.1-mac-universal.dmg`（Intel 与 Apple Silicon 通用）
-- Android：`ProgressTracker-1.1.1-android.apk`（debug 签名，需允许「安装未知来源应用」）
+- Windows：`ProgressTracker-1.2.0-win-setup.exe`（安装版）、`ProgressTracker-1.2.0-win-portable.exe`（免安装）
+- macOS：`ProgressTracker-1.2.0-mac-universal.dmg`（Intel 与 Apple Silicon 通用）
+- Android：`ProgressTracker-1.2.0-android.apk`（debug 签名，需允许「安装未知来源应用」）
 
 本地手动打包：
 
@@ -49,6 +50,10 @@ npm start
 npm run dist:win   # Windows
 npm run dist:mac   # macOS
 ```
+
+## macOS 体验补丁
+
+`mac-kit.js` 提供原生菜单栏、⌘ 快捷键、窗口尺寸记忆与关于面板；`www/mac-skin.css`、`www/mac-skin.js` 只在 macOS 桌面壳内生效，Windows / Android 不受影响。
 
 ## 说明
 

@@ -375,7 +375,61 @@ ul{margin:0;padding:0;list-style:none}
 }
 .toast.on{opacity:1; transform:translate(-50%,0)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- 开发流程画布 ---------- */
+.flow-wrap{position:relative; border:1px solid var(--line); background:var(--panel); border-radius:var(--r)}
+.flow-canvas{
+  position:relative; height:calc(100vh - 236px); min-height:420px; overflow:hidden;
+  cursor:grab; touch-action:none;
+  background-color:var(--panel2);
+  background-image:radial-gradient(circle, #DCE3E0 1px, transparent 1px);
+  background-size:22px 22px;
+}
+.flow-canvas.grabbing{cursor:grabbing}
+.flow-stage{position:absolute; left:0; top:0; transform-origin:0 0; will-change:transform}
+.flow-edges{position:absolute; left:0; top:0; pointer-events:none; overflow:visible}
+.fn{
+  position:absolute; width:200px; height:68px; overflow:hidden; padding:9px 11px 10px;
+  background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--brand2);
+  border-radius:2px; box-shadow:0 1px 0 rgba(18,60,70,.06); cursor:pointer;
+  display:flex; flex-direction:column; gap:4px; user-select:none;
+}
+.fn:hover{border-color:#C3CFCB; box-shadow:0 4px 14px rgba(18,60,70,.12)}
+.fn.root{border-left-color:var(--brand); background:#123C46; color:#EDF1EF; border-color:#123C46}
+.fn.phase{border-left-color:var(--brand2); background:#F7FAF9}
+.fn.step{border-left-color:#8FA6A0}
+.fn.note{border-left-color:var(--accent); background:#FDF8F5; border-style:dashed; border-left-style:solid}
+.fn.ai{border-left-color:var(--warn); background:#FBF7EC}
+.fn-kind{font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+.fn.root .fn-kind{color:#9FB6B8}
+.fn-title{font-size:12.5px; font-weight:600; line-height:1.32; word-break:break-word;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.fn-bar{height:3px; background:#E4EAE7; border-radius:2px; overflow:hidden; margin-top:2px}
+.fn-bar span{display:block; height:100%; background:var(--ok)}
+.fn.root .fn-bar{background:rgba(255,255,255,.22)}
+.fn-meta{font-size:10.5px; color:var(--muted); display:flex; gap:6px; align-items:center; flex-wrap:wrap}
+.fn.root .fn-meta{color:#9FB6B8}
+.fn-add{
+  position:absolute; right:-11px; top:50%; transform:translateY(-50%);
+  width:20px;height:20px; border-radius:50%; border:1px solid var(--line);
+  background:var(--panel); color:var(--brand2); font-size:13px; line-height:1;
+  display:flex; align-items:center; justify-content:center; padding:0;
+  opacity:0; transition:opacity .12s; z-index:3;
+}
+.fn:hover .fn-add{opacity:1}
+.fn-add:hover{background:var(--brand2); color:#fff; border-color:var(--brand2)}
+.flow-hud{
+  position:absolute; left:12px; bottom:10px; font-size:11px; color:var(--muted);
+  background:rgba(255,255,255,.9); border:1px solid var(--line2); border-radius:2px; padding:4px 9px;
+}
+.flow-tools{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+.flow-head{display:flex; align-items:flex-end; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:10px}
+.flow-legend{display:flex; gap:14px; flex-wrap:wrap; font-size:11px; color:var(--muted); margin-top:8px}
+.flow-legend b{font-weight:400; display:inline-flex; align-items:center; gap:5px}
+.flow-legend .sw{width:10px;height:10px;border-radius:1px;display:inline-block}
 </style>
+<link rel="stylesheet" href="mac-skin.css">
+<script src="mac-skin.js"></script>
 </head>
 <body>
 
@@ -890,6 +944,8 @@ const ROUTES = [
 
 function parseRoute(){
   const h = (location.hash || '#/overview').replace('#','');
+  const mf = h.match(/^\/flow\/(\w+)/);
+  if (mf) return {view:'flow', id:mf[1]};
   const m = h.match(/^\/p\/(\w+)/);
   if (m) return {view:'detail', id:m[1]};
   const k = h.replace(/^\//,'') || 'overview';
@@ -1080,7 +1136,7 @@ function viewProjects(){
       <td><span class="gap ${gapCls}">${gapTxt}</span></td>
       <td><span class="cyc-state ${h.fresh > CYCLES[p.cycle].days*1.4 ? (h.fresh > CYCLES[p.cycle].days*2 ? 'bad':'warn') : 'ok'}">${CYCLES[p.cycle].name}</span></td>
       <td><div class="prog-num"><span data-ts="${d(p.updates[p.updates.length-1].ts)}">${rel(d(p.updates[p.updates.length-1].ts))}</span></div></td>
-      <td>${levelPill(h.level)}</td>
+      <td>${levelPill(h.level)}<div style="margin-top:6px"><button class="btn line sm" data-flow-open="${p.id}" style="height:24px;padding:0 8px;font-size:11.5px">流程</button></div></td>
     </tr>`;
   }).join('');
 
@@ -1636,6 +1692,7 @@ function viewDetail(p){
       <div style="display:flex;flex-direction:column;gap:6px">
         ${levelPill(h.level)}
         <button class="btn line sm" data-checkin="${p.id}">打卡更新</button>
+        <button class="btn line sm" data-flow-open="${p.id}">开发流程</button>
       </div>
     </div>
   </div>
@@ -1985,6 +2042,26 @@ document.addEventListener('click', function(ev){
   if (t.closest('[data-export]')) { exportData(); return; }
   if (t.closest('[data-import]')) { const f = document.getElementById('importFile'); if (f) f.click(); return; }
   if (t.closest('[data-gh-sync]')) { syncGithub(); return; }
+  const flowBtn = t.closest('[data-flow-open],[data-flow-layout],[data-flow-rebuild],[data-flow-addroot] ,[data-flow-export]');
+  if (flowBtn) {
+    const openId = flowBtn.getAttribute('data-flow-open');
+    const pid = openId || flowBtn.getAttribute('data-flow-layout') || flowBtn.getAttribute('data-flow-rebuild') || flowBtn.getAttribute('data-flow-addroot')  || flowBtn.getAttribute('data-flow-export');
+    const p = flowProject(pid);
+    if (!p) { toast('项目不存在'); return; }
+    if (openId) { go('#/flow/' + openId); return; }
+    if (flowBtn.hasAttribute('data-flow-layout')) { ensureFlow(p); layoutFlow(p); saveState(); render(false); toast('已自动排布'); return; }
+    if (flowBtn.hasAttribute('data-flow-rebuild')) {
+      openModal('按计划步骤重建画布', '<p class="hint" style="font-size:12.5px;line-height:1.7">将丢弃手工调整的节点，按当前阶段与计划工序重新生成整张流程图。旧版会存为备份。</p>', '确认重建', () => {
+        p.flowBackup = p.flow;
+        p.flow = buildFlowFromProject(p);
+        layoutFlow(p);
+        saveState(); render(false); toast('已重建 ' + p.flow.nodes.length + ' 个节点');
+      }, true);
+      return;
+    }
+    if (flowBtn.hasAttribute('data-flow-addroot')) { flowAddNode(p, '', null, null); return; }
+    if (flowBtn.hasAttribute('data-flow-export')) { flowExport(p); return; }
+  }
   if (t.closest('[data-github-seed]')) {
     openModal('载入 GitHub 项目', `
       <p class="hint" style="font-size:12.5px;line-height:1.7">将按内置的 ${GH_REPOS.length} 个仓库重新生成项目，当前进度、工序与备注会被覆盖。想保留就先导出 JSON。</p>
@@ -2126,6 +2203,289 @@ setInterval(function(){
   if (r.view === 'overview' || r.view === 'cycles' || r.view === 'alerts') render(false);
 }, 60000);
 
+/* ===== 开发流程画布（思维导图式） ===== */
+const FLOW_W = 200, FLOW_H = 68;
+const FLOW_KIND = {
+  root:  {name:'项目', cls:'root'},
+  phase: {name:'阶段', cls:'phase'},
+  step:  {name:'工序', cls:'step'},
+  note:  {name:'备忘', cls:'note'},
+  ai:    {name:'AI 节点', cls:'ai'}
+};
+const flowState = {pid:null, tx:60, ty:40, scale:1, drag:null, pan:null};
+
+function flowNid(){ return 'f' + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2,4); }
+
+function buildFlowFromProject(p){
+  ensureSteps(p);
+  const nodes = [{id:'root', parent:'', label:p.name, kind:'root', progress:Math.round(actual(p)), note:'', x:0, y:0}];
+  const ss = p.steps || [];
+  const phases = p.phases || [];
+  phases.forEach((ph, i) => {
+    const pid = 'ph' + i;
+    nodes.push({id:pid, parent:'root', label:ph.name, kind:'phase', progress:Math.round(phaseProgress(ph)),
+      note:fmtDate(ph.start) + ' — ' + fmtDate(ph.due), x:0, y:0});
+    ss.filter((st, k) => Math.floor(k * phases.length / Math.max(1, ss.length)) === i).forEach((st, j) => {
+      nodes.push({id:pid + '-' + j, parent:pid, label:st.name, kind:'step', progress:st.done || 0,
+        note:st.note || '', x:0, y:0});
+    });
+  });
+  return {nodes:nodes, view:{tx:60, ty:40, scale:1}, ai:false, updatedAt:iso(Date.now())};
+}
+
+function ensureFlow(p){
+  ensureSteps(p);
+  if (!p.flow || !Array.isArray(p.flow.nodes) || !p.flow.nodes.length){
+    p.flow = buildFlowFromProject(p);
+    layoutFlow(p);
+  }
+  if (!p.flow.view) p.flow.view = {tx:60, ty:40, scale:1};
+  return p.flow;
+}
+
+/* 树形排布：横向分层，纵向按叶子均分 */
+function layoutFlow(p){
+  const ns = p.flow.nodes;
+  const kids = {};
+  ns.forEach(n => {
+    if (n.parent && !ns.some(x => x.id === n.parent)) n.parent = '';
+    (kids[n.parent || ''] = kids[n.parent || ''] || []).push(n);
+  });
+  let y = 0;
+  const placed = {};
+  function walk(n, depth){
+    if (placed[n.id]) return;
+    placed[n.id] = 1;
+    n.x = depth * 300;
+    const cs = kids[n.id] || [];
+    if (!cs.length){ n.y = y; y += 88; return; }
+    cs.forEach(c => walk(c, depth + 1));
+    n.y = (cs[0].y + cs[cs.length - 1].y) / 2;
+  }
+  (kids[''] || []).forEach(r => walk(r, 0));
+  ns.forEach(n => { if (!placed[n.id]) walk(n, 0); });
+  const minX = Math.min.apply(null, ns.map(n => n.x));
+  const minY = Math.min.apply(null, ns.map(n => n.y));
+  ns.forEach(n => { n.x += 60 - minX; n.y += 40 - minY; });
+  return p.flow;
+}
+
+function flowNodeHTML(n){
+  const k = FLOW_KIND[n.kind] || FLOW_KIND.step;
+  const pr = clamp(Math.round(n.progress || 0), 0, 100);
+  return '<div class="fn ' + k.cls + '" data-node="' + n.id + '" style="left:' + Math.round(n.x) + 'px;top:' + Math.round(n.y) + 'px" role="button" tabindex="0" aria-label="' + esc(n.label) + '">' +
+    '<div class="fn-kind">' + k.name + '</div>' +
+    '<div class="fn-title">' + esc(n.label) + '</div>' +
+    '<div class="fn-bar"><span style="width:' + pr + '%"></span></div>' +
+    '<div class="fn-meta"><span>' + pr + '%</span>' + (n.note ? '<span>· ' + esc(String(n.note).slice(0, 20)) + '</span>' : '') + '</div>' +
+    '<button class="fn-add" data-flow-add="' + n.id + '" title="添加子节点" aria-label="添加子节点">+</button>' +
+    '</div>';
+}
+
+function viewFlow(p){
+  ensureFlow(p);
+  const ns = p.flow.nodes;
+  return '' +
+  '<div class="crumb"><button data-nav="projects">项目清单</button><span>/</span><button data-flow-open="' + p.id + '">' + esc(p.name) + '</button><span>/</span><span>开发流程</span></div>' +
+  '<div class="flow-head"><div><h2>' + esc(p.name) + ' · 开发流程</h2>' +
+    '<p class="sub">' + esc(DOMAINS[p.domain].name) + ' · ' + ns.length + ' 个节点 · 单击节点编辑，拖动节点摆放，滚轮缩放</p></div>' +
+    '<div class="flow-tools">' +
+      '<button class="btn line sm" data-flow-layout="' + p.id + '">自动排布</button>' +
+      '<button class="btn line sm" data-flow-rebuild="' + p.id + '">按计划步骤重建</button>' +
+      '<button class="btn line sm" data-flow-addroot="' + p.id + '">加主干节点</button>' +
+      '<button class="btn line sm" data-flow-export="' + p.id + '">导出 JSON</button>' +
+    '</div></div>' +
+  '<div class="flow-wrap"><div class="flow-canvas" id="flowCanvas"><div class="flow-stage" id="flowStage">' +
+    '<svg class="flow-edges" id="flowEdges" width="6000" height="3600" aria-hidden="true"></svg>' +
+    ns.map(flowNodeHTML).join('') +
+  '</div><div class="flow-hud"><span id="flowZoomLabel">100%</span> 缩放 · 空白处拖动平移 · 双击空白加节点</div></div></div>' +
+  '<div class="flow-legend">' +
+    '<b><span class="sw" style="background:#123C46"></span>项目根</b>' +
+    '<b><span class="sw" style="background:#1D5663"></span>阶段</b>' +
+    '<b><span class="sw" style="background:#8FA6A0"></span>工序</b>' +
+    '<b><span class="sw" style="background:#C0562F"></span>备忘 / 风险</b>' +
+  '</div>';
+}
+
+function flowApply(){
+  const stage = document.getElementById('flowStage');
+  if (!stage) return;
+  stage.style.transform = 'translate(' + flowState.tx + 'px, ' + flowState.ty + 'px) scale(' + flowState.scale + ')';
+  const lb = document.getElementById('flowZoomLabel');
+  if (lb) lb.textContent = Math.round(flowState.scale * 100) + '%';
+  const cv = document.getElementById('flowCanvas');
+  if (cv) cv.classList.toggle('grabbing', !!flowState.pan);
+}
+
+function flowSaveView(){
+  const p = flowProject(flowState.pid);
+  if (!p || !p.flow) return;
+  p.flow.view = {tx:flowState.tx, ty:flowState.ty, scale:flowState.scale};
+  saveState();
+}
+
+function flowEdgesDraw(p){
+  const svg = document.getElementById('flowEdges');
+  if (!svg || !p || !p.flow) return;
+  const byId = {};
+  p.flow.nodes.forEach(n => { byId[n.id] = n; });
+  svg.innerHTML = p.flow.nodes.filter(n => n.parent && byId[n.parent]).map(n => {
+    const a = byId[n.parent];
+    const x1 = a.x + FLOW_W + 4, y1 = a.y + FLOW_H / 2;
+    const x2 = n.x - 6, y2 = n.y + FLOW_H / 2;
+    const mx = (x1 + x2) / 2;
+    const color = n.kind === 'note' ? '#C0562F' : (n.kind === 'ai' ? '#A3761C' : '#B7C6C2');
+    return '<path d="M' + x1 + ',' + y1 + ' C' + mx + ',' + y1 + ' ' + mx + ',' + y2 + ' ' + x2 + ',' + y2 + '" stroke="' + color + '" stroke-width="1.6" fill="none"/>';
+  }).join('');
+}
+
+function flowProject(id){ return state.projects.find(x => x.id === id); }
+
+function mountFlow(p){
+  ensureFlow(p);
+  const canvas = document.getElementById('flowCanvas');
+  if (!canvas) return;
+  flowState.pid = p.id;
+  flowState.drag = null; flowState.pan = null;
+  flowState.tx = p.flow.view.tx; flowState.ty = p.flow.view.ty; flowState.scale = p.flow.view.scale;
+  flowApply();
+  flowEdgesDraw(p);
+
+  canvas.addEventListener('pointerdown', function(ev){
+    if (ev.button !== 0) return;
+    const addBtn = ev.target.closest('[data-flow-add]');
+    if (addBtn){
+      flowAddNode(p, addBtn.getAttribute('data-flow-add'), null, null);
+      ev.preventDefault();
+      return;
+    }
+    const nodeEl = ev.target.closest('.fn');
+    if (nodeEl){
+      const n = p.flow.nodes.find(x => x.id === nodeEl.getAttribute('data-node'));
+      if (!n) return;
+      flowState.drag = {n:n, el:nodeEl, sx:ev.clientX, sy:ev.clientY, ox:n.x, oy:n.y, moved:false};
+      try { canvas.setPointerCapture(ev.pointerId); } catch(e){}
+    } else {
+      flowState.pan = {sx:ev.clientX, sy:ev.clientY, ox:flowState.tx, oy:flowState.ty};
+      flowApply();
+      try { canvas.setPointerCapture(ev.pointerId); } catch(e){}
+    }
+    ev.preventDefault();
+  });
+
+  canvas.addEventListener('dblclick', function(ev){
+    if (ev.target.closest('.fn')) return;
+    const r = canvas.getBoundingClientRect();
+    const x = (ev.clientX - r.left - flowState.tx) / flowState.scale;
+    const y = (ev.clientY - r.top - flowState.ty) / flowState.scale;
+    flowAddNode(p, '', x - FLOW_W / 2, y - FLOW_H / 2);
+  });
+
+  canvas.addEventListener('wheel', function(ev){
+    ev.preventDefault();
+    const r = canvas.getBoundingClientRect();
+    const mx = ev.clientX - r.left, my = ev.clientY - r.top;
+    const ns = clamp(flowState.scale * Math.exp(-ev.deltaY * 0.0016), 0.35, 1.8);
+    flowState.tx = mx - (mx - flowState.tx) * (ns / flowState.scale);
+    flowState.ty = my - (my - flowState.ty) * (ns / flowState.scale);
+    flowState.scale = ns;
+    flowApply();
+  }, {passive:false});
+}
+
+function flowAddNode(p, parent, x, y){
+  const pa = parent ? p.flow.nodes.find(q => q.id === parent) : null;
+  const n = {
+    id: flowNid(), parent: parent || '',
+    label: pa ? '新工序' : '新阶段',
+    kind: pa ? 'step' : 'phase',
+    progress: 0, note: '',
+    x: x != null ? x : (pa ? pa.x + 300 : 200),
+    y: y != null ? y : (pa ? pa.y + 20 : 100)
+  };
+  p.flow.nodes.push(n);
+    saveState();
+  render(false);
+  flowEditNode(p, n);
+}
+
+function flowEditNode(p, n){
+  if (!n) return;
+  const kinds = Object.keys(FLOW_KIND).map(k => '<option value="' + k + '"' + (n.kind === k ? ' selected' : '') + '>' + FLOW_KIND[k].name + '</option>').join('');
+  const parents = ['<option value="">（无，作为主干）</option>'].concat(p.flow.nodes.filter(x => x.id !== n.id).map(x =>
+    '<option value="' + x.id + '"' + (x.id === n.parent ? ' selected' : '') + '>' + esc(x.label) + '</option>')).join('');
+  openModal('节点 · ' + (n.label || '新建'), '' +
+    '<div class="form-grid">' +
+      '<div class="field" style="grid-column:1/-1"><label>节点名称</label><input id="fnLabel" value="' + esc(n.label) + '"></div>' +
+      '<div class="field"><label>类型</label><select id="fnKind">' + kinds + '</select></div>' +
+      '<div class="field"><label>所属上级</label><select id="fnParent">' + parents + '</select></div>' +
+      '<div class="field"><label>完成度 %</label><input id="fnProg" type="number" min="0" max="100" value="' + Math.round(n.progress || 0) + '"></div>' +
+      '<div class="field" style="grid-column:1/-1"><label>备注 / 下一步</label><textarea id="fnNote" rows="3">' + esc(n.note || '') + '</textarea></div>' +
+    '</div>' +
+    '<div style="margin-top:6px"><button class="btn line sm" data-flow-del="' + n.id + '" style="color:var(--bad);border-color:#DCC7C4">删除这个节点</button></div>',
+    '保存节点', function(){
+      const label = document.getElementById('fnLabel').value.trim();
+      if (!label){ toast('节点名称不能为空'); return false; }
+      n.label = label;
+      n.kind = document.getElementById('fnKind').value;
+      n.parent = document.getElementById('fnParent').value;
+      n.progress = clamp(Math.round(Number(document.getElementById('fnProg').value) || 0), 0, 100);
+      n.note = document.getElementById('fnNote').value.trim();
+            saveState();
+      render(false);
+      toast('节点已保存');
+    });
+  const del = document.querySelector('[data-flow-del]');
+  if (del) del.addEventListener('click', function(){
+    if (n.parent === ''){ toast('主干节点不能删除，请先改上级'); return; }
+    p.flow.nodes.forEach(c => { if (c.parent === n.id) c.parent = n.parent; });
+    p.flow.nodes = p.flow.nodes.filter(x => x.id !== n.id);
+    closeModal(); saveState(); render(false); toast('节点已删除');
+  });
+}
+
+/* 画布上的拖动与缩放：全局一次绑定 */
+document.addEventListener('pointermove', function(ev){
+  if (flowState.drag){
+    const st = flowState.drag;
+    const dx = (ev.clientX - st.sx) / flowState.scale;
+    const dy = (ev.clientY - st.sy) / flowState.scale;
+    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) st.moved = true;
+    st.n.x = st.ox + dx; st.n.y = st.oy + dy;
+    st.el.style.left = Math.round(st.n.x) + 'px';
+    st.el.style.top = Math.round(st.n.y) + 'px';
+    flowEdgesDraw(flowProject(flowState.pid));
+  } else if (flowState.pan){
+    flowState.tx = flowState.pan.ox + (ev.clientX - flowState.pan.sx);
+    flowState.ty = flowState.pan.oy + (ev.clientY - flowState.pan.sy);
+    flowApply();
+  }
+}, {passive:true});
+
+document.addEventListener('pointerup', function(){
+  if (flowState.drag){
+    const st = flowState.drag;
+    flowState.drag = null;
+    if (!st.moved) flowEditNode(flowProject(flowState.pid), st.n);
+    else flowSaveView();
+  }
+  if (flowState.pan){
+    flowState.pan = null;
+    flowApply();
+    flowSaveView();
+  }
+});
+
+function flowExport(p){
+  const data = {app:'项目实时进度追踪台', version:2, project:{id:p.id, name:p.name, domain:p.domain}, flow:p.flow};
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:'application/json'}));
+  a.download = p.name.replace(/[\\/:*?"<>|]/g, '_') + '-开发流程.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 800);
+  toast('已导出流程 JSON');
+}
+
 /* __VIEWS_MARKER__ */
 
 /* ===== 启动 ===== */
@@ -2134,7 +2494,12 @@ function render(withScroll){
   const r = parseRoute();
   renderRail();
   const view = document.getElementById('view');
-  if (r.view === 'detail') {
+  if (r.view === 'flow') {
+    const p = state.projects.find(x => x.id === r.id);
+    if (!p) { view.innerHTML = `<div class="empty">找不到这个项目。</div>`; return; }
+    view.innerHTML = viewFlow(p);
+    mountFlow(p);
+  } else if (r.view === 'detail') {
     const p = state.projects.find(x => x.id === r.id);
     if (!p) { view.innerHTML = `<div class="empty">找不到这个项目。</div>`; return; }
     view.innerHTML = viewDetail(p);
