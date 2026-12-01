@@ -191,6 +191,9 @@ ul{margin:0;padding:0;list-style:none}
 .empty{padding:34px 16px; text-align:center; color:var(--muted); font-size:12.5px}
 
 /* ---------- 图表 ---------- */
+.repo-link{display:inline-flex; align-items:center; gap:4px; font-size:11.5px; color:var(--brand);
+  border-bottom:1px solid var(--brand); padding-bottom:1px; text-decoration:none}
+.repo-link:hover{color:var(--brand2); border-color:var(--brand2)}
 .chart{width:100%; height:250px}
 .chart.tall{height:300px}
 .legend-inline{display:flex; gap:12px; flex-wrap:wrap; font-size:11.5px; color:var(--muted); padding:8px 13px 0}
@@ -657,6 +660,127 @@ function buildSeed(){
   return projects;
 }
 
+const GH_REPOS = [
+  {n:"study-vault",f:"Like6666666666/study-vault",d:"",l:"JavaScript",c:"2026-11-10",p:"2026-11-22",u:"https://github.com/Like6666666666/study-vault",s:286697},
+  {n:"haowu-app",f:"Like6666666666/haowu-app",d:"好物清单打包工程",l:"HTML",c:"2026-10-25",p:"2026-11-15",u:"https://github.com/Like6666666666/haowu-app",s:4851},
+  {n:"tool-cabinet",f:"Like6666666666/tool-cabinet",d:"平台与插件收藏 · 工具柜（Electron + Capacitor 打包）",l:"HTML",c:"2026-11-14",p:"2026-11-14",u:"https://github.com/Like6666666666/tool-cabinet",s:413},
+  {n:"progress-tracker",f:"Like6666666666/progress-tracker",d:"多领域项目进度追踪台（Electron + Capacitor，Actions 三平台打包）",l:"HTML",c:"2026-11-13",p:"2026-11-13",u:"https://github.com/Like6666666666/progress-tracker",s:361},
+  {n:"ai-chat-filter",f:"Like6666666666/ai-chat-filter",d:"AI对话智能筛选：跨平台安装包构建（Windows/macOS/Android）",l:"Python",c:"2026-11-06",p:"2026-11-06",u:"https://github.com/Like6666666666/ai-chat-filter",s:24},
+  {n:"vip-expense-manager",f:"Like6666666666/vip-expense-manager",d:"轻账本 VIP时长/价格/消费记录管理系统 · GitHub Actions 三平台自动打包",l:"HTML",c:"2026-11-02",p:"2026-11-02",u:"https://github.com/Like6666666666/vip-expense-manager",s:557},
+  {n:"fitness-fat-loss-os",f:"Like6666666666/fitness-fat-loss-os",d:"燃塑 · 健身减脂管理台：单文件 HTML 健身减脂数据管理台，含设备中心/导入解析/足球分析，GitHub Actions 自动构建 Windows/Android/macOS 安装包",l:"HTML",c:"2026-10-25",p:"2026-10-27",u:"https://github.com/Like6666666666/fitness-fat-loss-os",s:366},
+  {n:"account-vault",f:"Like6666666666/account-vault",d:"账户管家 · 轻量级账户&平台管理系统（单文件 HTML + 三平台打包）",l:"",c:"2026-10-25",p:"2026-10-25",u:"https://github.com/Like6666666666/account-vault",s:3225},
+  {n:"VPS",f:"Like6666666666/VPS",d:"VPS 链接收集器 · Flutter 多端应用（Windows exe / macOS dmg 自动构建）",l:"Dart",c:"2026-10-21",p:"2026-10-25",u:"https://github.com/Like6666666666/VPS",s:592},
+  {n:"web-nav",f:"Like6666666666/web-nav",d:"",l:"HTML",c:"2026-10-21",p:"2026-10-21",u:"https://github.com/Like6666666666/web-nav",s:3293},
+  {n:"Obsidian-For-Me",f:"Like6666666666/Obsidian-For-Me",d:"",l:"",c:"2026-10-06",p:"2026-10-19",u:"https://github.com/Like6666666666/Obsidian-For-Me",s:783},
+  {n:"Obsidian-Learn",f:"Like6666666666/Obsidian-Learn",d:"",l:"",c:"2026-10-06",p:"2026-10-16",u:"https://github.com/Like6666666666/Obsidian-Learn",s:1349},
+  {n:"Obsidian-Purchase",f:"Like6666666666/Obsidian-Purchase",d:"",l:"",c:"2026-10-06",p:"2026-10-06",u:"https://github.com/Like6666666666/Obsidian-Purchase",s:3053},
+  {n:"Obsidian-Tech",f:"Like6666666666/Obsidian-Tech",d:"",l:"",c:"2026-10-06",p:"2026-10-06",u:"https://github.com/Like6666666666/Obsidian-Tech",s:1}
+];
+
+/* 仓库名 → 项目名：取描述里的主体，去掉分隔符后的补充说明 */
+function ghTitle(r){
+  const raw = (r.d || '').trim();
+  if (!raw) return r.n;
+  let t = raw.split('·')[0].split('：')[0].split('（')[0].trim();
+  if (!t) t = r.n;
+  return t.length > 18 ? r.n : t;
+}
+
+/* 按最近推送时间给到合理的更新周期 */
+function ghCycle(r){
+  const days = (Date.now() - new Date(r.p + 'T00:00:00+08:00').getTime()) / DAY;
+  if (days <= 12) return 'weekly';
+  if (days <= 30) return 'biweekly';
+  return 'monthly';
+}
+
+/* 由 GitHub 仓库生成项目：排期从导入日起算 90 天，进度为 0，等你自己填 */
+function repoToProject(r, idx){
+  const base = new Date();
+  base.setHours(0,0,0,0);
+  const start = base.getTime();
+  const due = start + 90 * DAY;
+  const span = due - start;
+  const tpl = TEMPLATES.software;
+  const phases = tpl.phases.map((ph, i) => {
+    const p0 = start + span * (i / tpl.phases.length);
+    const p1 = start + span * ((i + 1) / tpl.phases.length);
+    return {
+      id: `gh${idx}-${i}`, name: ph.name, weight: ph.w, start: iso(p0), due: iso(p1),
+      tasks: tpl.tasks[i].map((tn, k) => ({
+        id: `gh${idx}-${i}-${k}`, name: tn, done: 0,
+        due: iso(p1 + (k - 1) * 3 * DAY), blocked: false, weight: 1
+      }))
+    };
+  });
+  return {
+    id: `g${idx + 1}`,
+    name: ghTitle(r),
+    domain: 'software',
+    owner: 'Li Yuchen',
+    repo: r.u,
+    start: iso(start), due: iso(due),
+    cycle: ghCycle(r),
+    budget: 0, spent: 0,
+    target: 100,
+    phases,
+    updates: [{
+      ts: iso(Date.now()), author: '本机',
+      text: `自 GitHub 导入 ${r.f}` + (r.d ? `｜${r.d}` : '') + `｜仓库建于 ${r.c}，最近推送 ${r.p}` + (r.l ? `，主要语言 ${r.l}` : ''),
+      delta: 0, progress: 0
+    }],
+    createdAt: iso(start)
+  };
+}
+
+function buildGithubSeed(list){
+  const rows = Array.isArray(list) && list.length ? list : GH_REPOS;
+  return rows.map((r, i) => repoToProject(r, i));
+}
+
+/* GitHub API 仓库对象 → 精简结构 */
+function normRepo(r){
+  return {
+    n: r.name,
+    f: r.full_name,
+    d: (r.description || '').replace(/[?]{2,}/g, '').trim(),
+    l: r.language || '',
+    c: (r.created_at || '').slice(0, 10),
+    p: (r.pushed_at || '').slice(0, 10),
+    u: r.html_url,
+    s: r.size || 0
+  };
+}
+
+async function syncGithub(){
+  const input = document.getElementById('ghToken');
+  const token = input ? input.value.trim() : '';
+  if (!token) { toast('先填 GitHub 令牌'); if (input) input.focus(); return; }
+  toast('正在读取仓库…');
+  try {
+    const res = await fetch('https://api.github.com/user/repos?per_page=100&sort=pushed', {
+      headers: {'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json'}
+    });
+    if (!res.ok) { toast('读取失败：HTTP ' + res.status); return; }
+    const data = await res.json();
+    if (!Array.isArray(data)) { toast('返回格式异常'); return; }
+    const repos = data.filter(r => !r.fork && r.name !== 'Like6666666666').map(normRepo);
+    let added = 0;
+    repos.forEach((r, i) => {
+      if (state.projects.some(p => p.repo === r.u)) return;
+      const p = repoToProject(r, Date.now() % 100000 + i);
+      state.projects.push(p);
+      ensureSteps(p, 0);
+      added++;
+    });
+    saveState();
+    render(false);
+    toast(added ? `新增 ${added} 个仓库，已纳入追踪` : '没有新仓库，清单已是最新');
+  } catch (e) {
+    toast('同步失败：' + (e && e.message ? e.message : '网络或令牌问题'));
+  }
+}
+
 /* ===== 状态与持久化 ===== */
 const STORE_KEY = 'progresstrack.v1';
 let state = loadState();
@@ -666,15 +790,27 @@ if (!Array.isArray(state.closed)) state.closed = [];
 if (!Array.isArray(state.notes)) state.notes = [];
 state.projects.forEach(function(p){ ensureSteps(p); });
 
+/* 老版本留下的演示数据：9 个项目、id 为 p1..p9、没有仓库字段 */
+function isDemoState(s){
+  if (!s || !Array.isArray(s.projects) || s.projects.length !== 9) return false;
+  return s.projects.every(p => /^p[1-9]$/.test(p.id) && !p.repo);
+}
+
 function loadState(){
   try{
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) {
       const s = JSON.parse(raw);
-      if (s && Array.isArray(s.projects) && s.projects.length) return s;
+      if (s && Array.isArray(s.projects) && s.projects.length) {
+        if (isDemoState(s)) {
+          return {version:2, projects: buildGithubSeed(), closed: [], notes: [],
+            filter:{domain:'all', status:'all', q:'', level:'all'}, createdAt: iso(Date.now())};
+        }
+        return s;
+      }
     }
   }catch(e){}
-  return {version:1, projects: buildSeed(), closed: [], filter:{domain:'all', status:'all', q:'', level:'all'}, createdAt: iso(Date.now())};
+  return {version:2, projects: buildGithubSeed(), closed: [], notes: [], filter:{domain:'all', status:'all', q:'', level:'all'}, createdAt: iso(Date.now())};
 }
 function saveState(){
   try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
@@ -1175,9 +1311,39 @@ function viewSettings(){
           <button class="btn line" data-export>导出 JSON</button>
           <button class="btn line" data-import>导入 JSON</button>
           <input type="file" id="importFile" accept=".json,application/json" class="sr">
+          <button class="btn line" data-github-seed>重新载入 GitHub 项目</button>
           <button class="btn danger" data-reset>重置为演示数据</button>
         </div>
-        <p class="hint" style="margin-top:12px">导入会覆盖当前全部项目；建议先导出一份备份。</p>
+        <p class="hint" style="margin-top:12px">导入会覆盖当前全部项目；建议先导出一份备份。演示数据仅用于看效果，和你的真实项目无关。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:10px">
+    <div class="panel-head"><h3>GitHub 项目</h3><span class="ph-sub">共 ${GH_REPOS.length} 个仓库已内置</span></div>
+    <div class="panel-body">
+      <p class="hint" style="font-size:12.5px;line-height:1.7;margin-bottom:10px">
+        打包进安装包的仓库清单来自你的 GitHub 账号，用仓库名、描述、创建时间、最近推送时间与主要语言生成项目，排期从导入日起算 90 天，进度为 0，等你按实际填写。
+      </p>
+      <div class="tbl-wrap">
+        <table class="grid-table">
+          <thead><tr><th style="width:34%">仓库</th><th style="width:16%">语言</th><th style="width:16%">最近推送</th><th style="width:14%;text-align:right">已追踪</th></tr></thead>
+          <tbody>${GH_REPOS.map(r => {
+            const tracked = state.projects.filter(p => p.repo === r.u).length;
+            return `<tr>
+              <td><div style="font-size:12.5px">${esc(ghTitle(r))}</div><div style="font-size:11px;color:var(--muted)">${esc(r.f)}</div></td>
+              <td style="font-size:12px">${esc(r.l || '—')}</td>
+              <td style="font-size:12px">${esc(r.p)}</td>
+              <td style="text-align:right;font-size:12px">${tracked ? '是' : '否'}</td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table>
+      </div>
+      <p class="hint" style="margin-top:10px">要拉取最新仓库，填一次个人访问令牌（只存本机，不进代码）后点同步。</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+        <input id="ghToken" type="password" placeholder="ghp_..." autocomplete="off"
+          style="height:34px;border:1px solid var(--line);border-radius:2px;padding:0 10px;min-width:220px;font-size:12.5px">
+        <button class="btn line" data-gh-sync>从 GitHub 同步</button>
       </div>
     </div>
   </div>
@@ -1202,12 +1368,13 @@ function buildSteps(p, base){
   return tpl.map((name, i) => {
     const p0 = s + dur * i;
     const p1 = s + dur * (i + 1);
+    const k = (n / 2 - i) * 0.11;
     return {
       id: p.id + '-s' + i,
       name: name,
       owner: p.owner,
       start: iso(p0), due: iso(p1),
-      done: clamp(Math.round(cur + (n / 2 - i) * 11), 0, 100),
+      done: clamp(Math.round(cur * (1 + k)), 0, 100),
       note: ''
     };
   });
@@ -1534,6 +1701,7 @@ function viewDetail(p){
         <span>${fmtDate(p.start)} — ${fmtDate(p.due)}</span>
         <span>${CYCLES[p.cycle].name}更新 · 最近 <span data-ts="${d(lastUpd.ts)}">${rel(d(lastUpd.ts))}</span></span>
         <span>待处理预警 ${myAlerts.length} 条</span>
+        ${p.repo ? `<a class="repo-link" href="${esc(p.repo)}" target="_blank" rel="noopener">GitHub 仓库</a>` : ''}
       </div>
     </div>
     <div class="score">
@@ -1892,6 +2060,20 @@ document.addEventListener('click', function(ev){
 
   if (t.closest('[data-export]')) { exportData(); return; }
   if (t.closest('[data-import]')) { const f = document.getElementById('importFile'); if (f) f.click(); return; }
+  if (t.closest('[data-gh-sync]')) { syncGithub(); return; }
+  if (t.closest('[data-github-seed]')) {
+    openModal('载入 GitHub 项目', `
+      <p class="hint" style="font-size:12.5px;line-height:1.7">将按内置的 ${GH_REPOS.length} 个仓库重新生成项目，当前进度、工序与备注会被覆盖。想保留就先导出 JSON。</p>
+    `, '确认载入', () => {
+      state.projects = buildGithubSeed();
+      state.projects.forEach(function(p){ ensureSteps(p, 0); });
+      state.closed = [];
+      saveState();
+      render();
+      toast('已载入 GitHub 项目');
+    }, true);
+    return;
+  }
   if (t.closest('[data-reset]')) {
     openModal('重置演示数据', `
       <p class="hint" style="font-size:12.5px;line-height:1.7">将清除当前全部项目与更新记录，按当前时间重新生成一组演示数据。此操作不可撤销，建议先导出备份。</p>
