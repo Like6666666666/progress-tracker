@@ -389,10 +389,10 @@ ul{margin:0;padding:0;list-style:none}
 .flow-stage{position:absolute; left:0; top:0; transform-origin:0 0; will-change:transform}
 .flow-edges{position:absolute; left:0; top:0; pointer-events:none; overflow:visible}
 .fn{
-  position:absolute; width:200px; height:68px; overflow:hidden; padding:9px 11px 10px;
+  position:absolute; width:200px; height:90px; overflow:hidden; padding:8px 10px 9px;
   background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--brand2);
   border-radius:2px; box-shadow:0 1px 0 rgba(18,60,70,.06); cursor:pointer;
-  display:flex; flex-direction:column; gap:4px; user-select:none;
+  display:flex; flex-direction:column; gap:3px; user-select:none;
 }
 .fn:hover{border-color:#C3CFCB; box-shadow:0 4px 14px rgba(18,60,70,.12)}
 .fn.root{border-left-color:var(--brand); background:#123C46; color:#EDF1EF; border-color:#123C46}
@@ -402,13 +402,37 @@ ul{margin:0;padding:0;list-style:none}
 .fn.ai{border-left-color:var(--warn); background:#FBF7EC}
 .fn-kind{font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
 .fn.root .fn-kind{color:#9FB6B8}
-.fn-title{font-size:12.5px; font-weight:600; line-height:1.32; word-break:break-word;
+.fn-title{font-size:12.5px; font-weight:600; line-height:1.3; word-break:break-word;
   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
 .fn-bar{height:3px; background:#E4EAE7; border-radius:2px; overflow:hidden; margin-top:2px}
 .fn-bar span{display:block; height:100%; background:var(--ok)}
 .fn.root .fn-bar{background:rgba(255,255,255,.22)}
-.fn-meta{font-size:10.5px; color:var(--muted); display:flex; gap:6px; align-items:center; flex-wrap:wrap}
-.fn.root .fn-meta{color:#9FB6B8}
+.fn-meta{font-size:10.5px; color:var(--muted); display:flex; gap:6px; align-items:center; white-space:nowrap; overflow:hidden}
+.fn-meta span{overflow:hidden; text-overflow:ellipsis}
+.fn.root .fn-meta{color:#9FB6B8}.fn-phase{
+  font-size:10px; color:var(--muted); margin-left:6px; padding-left:6px;
+  border-left:1px solid var(--line2); max-width:118px; overflow:hidden;
+  text-overflow:ellipsis; white-space:nowrap;
+}
+.fn.shape-soft{border-radius:10px; box-shadow:0 4px 14px rgba(18,60,70,.10)}
+.fn.shape-soft:hover{box-shadow:0 6px 20px rgba(18,60,70,.16)}
+.fn.shape-pill{border-radius:30px; padding-left:16px}
+.fn.shape-mini{background:transparent; border:0; box-shadow:none; border-left:3px solid #8FA6A0}
+.fn.shape-solid{color:#fff; border-color:transparent}
+.fn.shape-solid .fn-kind,.fn.shape-solid .fn-meta,.fn.shape-solid .fn-phase{color:rgba(255,255,255,.78); border-left-color:rgba(255,255,255,.3)}
+.fn.shape-solid .fn-bar{background:rgba(255,255,255,.22)}
+.fn.shape-solid .fn-bar span{background:rgba(255,255,255,.85)}
+.flow-opt{display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--ink2)}
+.flow-opt select{font-size:12px; padding:4px 6px}
+.flow-opt input[type=checkbox]{width:14px; height:14px}
+.fn-colors{display:flex; gap:6px; flex-wrap:wrap; align-items:center}
+.fn-swatch{
+  width:22px; height:22px; border-radius:50%; border:2px solid transparent;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.12); cursor:pointer; padding:0;
+}
+.fn-swatch.on{border-color:var(--ink); box-shadow:inset 0 0 0 1px #fff}
+.fn-swatch.auto{background:linear-gradient(135deg,#8FA6A0 0 50%,#EDF1EF 50% 100%)}
+
 .fn-add{
   position:absolute; right:-11px; top:50%; transform:translateY(-50%);
   width:20px;height:20px; border-radius:50%; border:1px solid var(--line);
@@ -796,7 +820,7 @@ function saveState(){
 }
 
 /* ===== 版本与实时更新（下载源写死，不做任何配置） ===== */
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 const UPDATE_SRC = Object.freeze({
   repo: 'Like6666666666/progress-tracker',
   api: 'https://api.github.com/repos/Like6666666666/progress-tracker/releases/latest',
@@ -2343,13 +2367,40 @@ setInterval(function(){
 }, 60000);
 
 /* ===== 开发流程画布（思维导图式） ===== */
-const FLOW_W = 200, FLOW_H = 68;
+const FLOW_W = 200, FLOW_H = 90;
 const FLOW_KIND = {
   root:  {name:'项目', cls:'root'},
   phase: {name:'阶段', cls:'phase'},
   step:  {name:'工序', cls:'step'},
   note:  {name:'备忘', cls:'note'},
   ai:    {name:'AI 节点', cls:'ai'}
+};
+/* 卡片外观：形状样式与配色（节点级覆盖，未设置则跟随类型） */
+const FLOW_SHAPES = {
+  card:  '直角卡片',
+  soft:  '圆角卡片',
+  pill:  '胶囊',
+  solid: '实心色块',
+  mini:  '极简竖条'
+};
+const FLOW_COLORS = [
+  {v:'', name:'跟随类型'},
+  {v:'#123C46', name:'墨绿'},
+  {v:'#1D5663', name:'深青'},
+  {v:'#2F6E8F', name:'钢蓝'},
+  {v:'#8FA6A0', name:'灰绿'},
+  {v:'#4A5350', name:'石墨'},
+  {v:'#A3761C', name:'琥珀'},
+  {v:'#C0562F', name:'赭红'},
+  {v:'#A6382C', name:'砖红'}
+];
+const FLOW_EDGES = {
+  curve:    '弧线',
+  straight: '直线',
+  ortho:    '直角折线',
+  step:     '阶梯折线',
+  arcDash:  '虚线弧线',
+  lineDash: '虚线直线'
 };
 const flowState = {pid:null, tx:60, ty:40, scale:1, drag:null, pan:null};
 
@@ -2379,6 +2430,7 @@ function ensureFlow(p){
     layoutFlow(p);
   }
   if (!p.flow.view) p.flow.view = {tx:60, ty:40, scale:1};
+  if (!p.flow.edge) p.flow.edge = {kind:'curve', arrow:false, width:1.6, color:''};
   return p.flow;
 }
 
@@ -2397,7 +2449,7 @@ function layoutFlow(p){
     placed[n.id] = 1;
     n.x = depth * 300;
     const cs = kids[n.id] || [];
-    if (!cs.length){ n.y = y; y += 88; return; }
+    if (!cs.length){ n.y = y; y += 106; return; }
     cs.forEach(c => walk(c, depth + 1));
     n.y = (cs[0].y + cs[cs.length - 1].y) / 2;
   }
@@ -2409,11 +2461,33 @@ function layoutFlow(p){
   return p.flow;
 }
 
-function flowNodeHTML(n){
+/* 节点所属阶段：向上找最近的 phase 祖先 */
+function flowPhaseOf(p, n){
+  if (!n || !p || !p.flow) return '';
+  if (n.kind === 'root') return '';
+  let cur = n, guard = 0;
+  while (cur && guard++ < 20){
+    const pa = p.flow.nodes.find(x => x.id === cur.parent);
+    if (!pa) return '';
+    if (pa.kind === 'phase') return pa.label;
+    cur = pa;
+  }
+  return '';
+}
+
+function flowNodeHTML(n, p){
   const k = FLOW_KIND[n.kind] || FLOW_KIND.step;
   const pr = clamp(Math.round(n.progress || 0), 0, 100);
-  return '<div class="fn ' + k.cls + '" data-node="' + n.id + '" style="left:' + Math.round(n.x) + 'px;top:' + Math.round(n.y) + 'px" role="button" tabindex="0" aria-label="' + esc(n.label) + '">' +
-    '<div class="fn-kind">' + k.name + '</div>' +
+  const shape = FLOW_SHAPES[n.shape] ? n.shape : 'card';
+  const color = n.c || '';
+  const style = 'left:' + Math.round(n.x) + 'px;top:' + Math.round(n.y) + 'px'
+    + (color ? ';border-left-color:' + color : '')
+    + (shape === 'solid' && color ? ';background:' + color + ';border-color:' + color : '');
+  const phase = flowPhaseOf(p, n);
+  const phaseChip = phase && phase !== n.label
+    ? '<span class="fn-phase" title="所属阶段：' + esc(phase) + '">' + esc(phase) + '</span>' : '';
+  return '<div class="fn ' + k.cls + ' shape-' + shape + '" data-node="' + n.id + '" style="' + style + '" role="button" tabindex="0" aria-label="' + esc(n.label) + '">' +
+    '<div class="fn-kind"><span>' + k.name + '</span>' + phaseChip + '</div>' +
     '<div class="fn-title">' + esc(n.label) + '</div>' +
     '<div class="fn-bar"><span style="width:' + pr + '%"></span></div>' +
     '<div class="fn-meta"><span>' + pr + '%</span>' + (n.note ? '<span>· ' + esc(String(n.note).slice(0, 20)) + '</span>' : '') + '</div>' +
@@ -2429,6 +2503,13 @@ function viewFlow(p){
   '<div class="flow-head"><div><h2>' + esc(p.name) + ' · 开发流程</h2>' +
     '<p class="sub">' + esc(DOMAINS[p.domain].name) + ' · ' + ns.length + ' 个节点 · 单击节点编辑，拖动节点摆放，滚轮缩放</p></div>' +
     '<div class="flow-tools">' +
+      '<label class="flow-opt">连线<select data-flow-edge="' + p.id + '">' +
+        Object.keys(FLOW_EDGES).map(k => '<option value="' + k + '"' + (p.flow.edge.kind === k ? ' selected' : '') + '>' + FLOW_EDGES[k] + '</option>').join('') +
+      '</select></label>' +
+      '<label class="flow-opt">粗细<select data-flow-width="' + p.id + '">' +
+        [['1.2','细'],['1.6','中'],['2.4','粗'],['3.2','特粗']].map(t => '<option value="' + t[0] + '"' + (Math.abs(p.flow.edge.width - Number(t[0])) < 0.01 ? ' selected' : '') + '>' + t[1] + '</option>').join('') +
+      '</select></label>' +
+      '<label class="flow-opt"><input type="checkbox" data-flow-arrow="' + p.id + '"' + (p.flow.edge.arrow ? ' checked' : '') + '>箭头</label>' +
       '<button class="btn line sm" data-flow-layout="' + p.id + '">自动排布</button>' +
       '<button class="btn line sm" data-flow-rebuild="' + p.id + '">按计划步骤重建</button>' +
       '<button class="btn line sm" data-flow-addroot="' + p.id + '">加主干节点</button>' +
@@ -2436,13 +2517,14 @@ function viewFlow(p){
     '</div></div>' +
   '<div class="flow-wrap"><div class="flow-canvas" id="flowCanvas"><div class="flow-stage" id="flowStage">' +
     '<svg class="flow-edges" id="flowEdges" width="6000" height="3600" aria-hidden="true"></svg>' +
-    ns.map(flowNodeHTML).join('') +
+    ns.map(n => flowNodeHTML(n, p)).join('') +
   '</div><div class="flow-hud"><span id="flowZoomLabel">100%</span> 缩放 · 空白处拖动平移 · 双击空白加节点</div></div></div>' +
   '<div class="flow-legend">' +
     '<b><span class="sw" style="background:#123C46"></span>项目根</b>' +
     '<b><span class="sw" style="background:#1D5663"></span>阶段</b>' +
     '<b><span class="sw" style="background:#8FA6A0"></span>工序</b>' +
     '<b><span class="sw" style="background:#C0562F"></span>备忘 / 风险</b>' +
+    '<b>节点上的灰字是所属阶段；单击节点可改卡片样式与配色</b>' +
   '</div>';
 }
 
@@ -2463,18 +2545,31 @@ function flowSaveView(){
   saveState();
 }
 
+function flowEdgePath(kind, x1, y1, x2, y2){
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+  if (kind === 'straight' || kind === 'lineDash') return 'M' + x1 + ',' + y1 + ' L' + x2 + ',' + y2;
+  if (kind === 'ortho') return 'M' + x1 + ',' + y1 + ' H' + mx + ' V' + y2 + ' H' + x2;
+  if (kind === 'step') return 'M' + x1 + ',' + y1 + ' V' + my + ' H' + x2 + ' V' + y2;
+  return 'M' + x1 + ',' + y1 + ' C' + mx + ',' + y1 + ' ' + mx + ',' + y2 + ' ' + x2 + ',' + y2;
+}
+
 function flowEdgesDraw(p){
   const svg = document.getElementById('flowEdges');
   if (!svg || !p || !p.flow) return;
+  const e = p.flow.edge || {kind:'curve', arrow:false, width:1.6, color:''};
   const byId = {};
   p.flow.nodes.forEach(n => { byId[n.id] = n; });
+  const dash = (e.kind === 'arcDash' || e.kind === 'lineDash') ? ' stroke-dasharray="7 5"' : '';
   svg.innerHTML = p.flow.nodes.filter(n => n.parent && byId[n.parent]).map(n => {
     const a = byId[n.parent];
-    const x1 = a.x + FLOW_W + 4, y1 = a.y + FLOW_H / 2;
-    const x2 = n.x - 6, y2 = n.y + FLOW_H / 2;
-    const mx = (x1 + x2) / 2;
-    const color = n.kind === 'note' ? '#C0562F' : (n.kind === 'ai' ? '#A3761C' : '#B7C6C2');
-    return '<path d="M' + x1 + ',' + y1 + ' C' + mx + ',' + y1 + ' ' + mx + ',' + y2 + ' ' + x2 + ',' + y2 + '" stroke="' + color + '" stroke-width="1.6" fill="none"/>';
+    const x1 = a.x + FLOW_W + 6, y1 = a.y + FLOW_H / 2;
+    const x2 = n.x - 8, y2 = n.y + FLOW_H / 2;
+    const color = e.color || n.c || (n.kind === 'note' ? '#C0562F' : (n.kind === 'ai' ? '#A3761C' : '#B7C6C2'));
+    const path = flowEdgePath(e.kind, x1, y1, x2, y2);
+    const head = e.arrow
+      ? '<path d="M' + x2 + ',' + y2 + ' L' + (x2 - 8) + ',' + (y2 - 4.2) + ' L' + (x2 - 8) + ',' + (y2 + 4.2) + ' Z" fill="' + color + '" stroke="none"/>'
+      : '';
+    return '<path d="' + path + '" stroke="' + color + '" stroke-width="' + (Number(e.width) || 1.6) + '" fill="none"' + dash + '/>' + head;
   }).join('');
 }
 
@@ -2489,6 +2584,19 @@ function mountFlow(p){
   flowState.tx = p.flow.view.tx; flowState.ty = p.flow.view.ty; flowState.scale = p.flow.view.scale;
   flowApply();
   flowEdgesDraw(p);
+
+  const edgeSel = document.querySelector('[data-flow-edge]');
+  if (edgeSel) edgeSel.addEventListener('change', function(){
+    p.flow.edge.kind = this.value; saveState(); flowEdgesDraw(p);
+  });
+  const widthSel = document.querySelector('[data-flow-width]');
+  if (widthSel) widthSel.addEventListener('change', function(){
+    p.flow.edge.width = Number(this.value) || 1.6; saveState(); flowEdgesDraw(p);
+  });
+  const arrowBox = document.querySelector('[data-flow-arrow]');
+  if (arrowBox) arrowBox.addEventListener('change', function(){
+    p.flow.edge.arrow = this.checked; saveState(); flowEdgesDraw(p);
+  });
 
   canvas.addEventListener('pointerdown', function(ev){
     if (ev.button !== 0) return;
@@ -2551,6 +2659,12 @@ function flowAddNode(p, parent, x, y){
 function flowEditNode(p, n){
   if (!n) return;
   const kinds = Object.keys(FLOW_KIND).map(k => '<option value="' + k + '"' + (n.kind === k ? ' selected' : '') + '>' + FLOW_KIND[k].name + '</option>').join('');
+  const shapes = Object.keys(FLOW_SHAPES).map(k => '<option value="' + k + '"' + ((n.shape || 'card') === k ? ' selected' : '') + '>' + FLOW_SHAPES[k] + '</option>').join('');
+  const swatches = FLOW_COLORS.map(function(c){
+    const on = c.v ? (c.v === n.c) : (!n.c);
+    return '<button type="button" class="fn-swatch' + (on ? ' on' : '') + (c.v ? '' : ' auto') + '" data-fnc="' + c.v +
+      '" title="' + c.name + '" style="background:' + (c.v || '') + '"></button>';
+  }).join('');
   const parents = ['<option value="">（无，作为主干）</option>'].concat(p.flow.nodes.filter(x => x.id !== n.id).map(x =>
     '<option value="' + x.id + '"' + (x.id === n.parent ? ' selected' : '') + '>' + esc(x.label) + '</option>')).join('');
   openModal('节点 · ' + (n.label || '新建'), '' +
@@ -2559,6 +2673,12 @@ function flowEditNode(p, n){
       '<div class="field"><label>类型</label><select id="fnKind">' + kinds + '</select></div>' +
       '<div class="field"><label>所属上级</label><select id="fnParent">' + parents + '</select></div>' +
       '<div class="field"><label>完成度 %</label><input id="fnProg" type="number" min="0" max="100" value="' + Math.round(n.progress || 0) + '"></div>' +
+      '<div class="field"><label>卡片样式</label><select id="fnShape">' + shapes + '</select></div>' +
+      '<div class="field"><label>卡片配色</label><div class="fn-colors" id="fnColors">' + swatches +
+        '<input type="color" id="fnColorPick" value="' + (n.c || '#8FA6A0') + '" title="自定义颜色">' +
+        '<button type="button" class="btn line sm" id="fnColorAuto">跟随类型</button>' +
+        '<input type="hidden" id="fnColorValue" value="' + (n.c || '') + '">' +
+      '</div></div>' +
       '<div class="field" style="grid-column:1/-1"><label>备注 / 下一步</label><textarea id="fnNote" rows="3">' + esc(n.note || '') + '</textarea></div>' +
     '</div>' +
     '<div style="margin-top:6px"><button class="btn line sm" data-flow-del="' + n.id + '" style="color:var(--bad);border-color:#DCC7C4">删除这个节点</button></div>',
@@ -2570,10 +2690,36 @@ function flowEditNode(p, n){
       n.parent = document.getElementById('fnParent').value;
       n.progress = clamp(Math.round(Number(document.getElementById('fnProg').value) || 0), 0, 100);
       n.note = document.getElementById('fnNote').value.trim();
+      n.shape = document.getElementById('fnShape').value;
+      n.c = document.getElementById('fnColorValue').value || '';
             saveState();
       render(false);
       toast('节点已保存');
     });
+  const colorValue = document.getElementById('fnColorValue');
+  const colorPick = document.getElementById('fnColorPick');
+  const marks = document.querySelectorAll('#fnColors .fn-swatch');
+  function markSwatch(v){
+    marks.forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-fnc') === v); });
+  }
+  marks.forEach(function(b){
+    b.addEventListener('click', function(){
+      const v = b.getAttribute('data-fnc') || '';
+      colorValue.value = v;
+      if (v) colorPick.value = v;
+      markSwatch(v);
+    });
+  });
+  if (colorPick) colorPick.addEventListener('input', function(){
+    colorValue.value = colorPick.value.toUpperCase();
+    marks.forEach(function(b){ b.classList.remove('on'); });
+  });
+  const autoBtn = document.getElementById('fnColorAuto');
+  if (autoBtn) autoBtn.addEventListener('click', function(){
+    colorValue.value = '';
+    markSwatch('');
+  });
+
   const del = document.querySelector('[data-flow-del]');
   if (del) del.addEventListener('click', function(){
     if (n.parent === ''){ toast('主干节点不能删除，请先改上级'); return; }
