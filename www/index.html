@@ -194,6 +194,31 @@ ul{margin:0;padding:0;list-style:none}
 .repo-link{display:inline-flex; align-items:center; gap:4px; font-size:11.5px; color:var(--brand);
   border-bottom:1px solid var(--brand); padding-bottom:1px; text-decoration:none}
 .repo-link:hover{color:var(--brand2); border-color:var(--brand2)}
+
+/* ---------- GitHub 仓库动态 ---------- */
+.gh-badge{display:inline-flex; align-items:center; gap:4px; height:17px; padding:0 6px; margin-left:6px;
+  font-size:10.5px; font-weight:400; color:#8C3A17; background:#FBF0E8; border:1px solid #E7CBB8;
+  border-radius:2px; vertical-align:1px; white-space:nowrap}
+.gh-badge.tag{color:var(--brand2); background:#EDF3F2; border-color:#C6D8D4}
+.gh-list{max-height:300px; overflow:auto}
+.gh-item{display:flex; gap:9px; align-items:flex-start; padding:9px 13px; border-bottom:1px solid var(--line2)}
+.gh-item:last-child{border-bottom:0}
+.gh-type{flex:none; width:46px; text-align:center; font-size:10px; line-height:16px; height:17px;
+  color:var(--muted); background:#F1F4F3; border:1px solid var(--line2); border-radius:2px}
+.gh-type.rel{color:#8C3A17; background:#FBF0E8; border-color:#E7CBB8}
+.gh-type.new{color:#2E6B57; background:#EAF3EF; border-color:#C9DED4}
+.gh-body{min-width:0; flex:1}
+.gh-title{font-size:12.5px; line-height:1.45; word-break:break-word}
+.gh-meta{font-size:10.5px; color:var(--muted); margin-top:2px; display:flex; gap:7px; flex-wrap:wrap}
+.gh-meta a{color:var(--brand2); text-decoration:none; border-bottom:1px solid var(--line)}
+.gh-empty{padding:22px 14px; font-size:12px; color:var(--muted); text-align:center}
+.gh-row-btn{display:inline-flex; align-items:center; gap:5px; height:26px; padding:0 9px; font-size:11.5px;
+  border:1px solid var(--line); border-radius:2px; background:var(--panel); color:var(--ink2); cursor:pointer}
+.gh-row-btn:hover{border-color:var(--brand2); color:var(--brand2)}
+.gh-sync-line{font-size:11.5px; color:var(--muted); display:flex; gap:14px; flex-wrap:wrap; align-items:center}
+.gh-dot{width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block}
+.gh-dot.idle{background:#C6D0CC}
+.gh-switch{display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--ink2)}
 .chart{width:100%; height:250px}
 .chart.tall{height:300px}
 .legend-inline{display:flex; gap:12px; flex-wrap:wrap; font-size:11.5px; color:var(--muted); padding:8px 13px 0}
@@ -750,38 +775,267 @@ function normRepo(r){
     l: r.language || '',
     c: (r.created_at || '').slice(0, 10),
     p: (r.pushed_at || '').slice(0, 10),
+    pAt: r.pushed_at || '',
     u: r.html_url,
     s: r.size || 0
   };
 }
 
-async function syncGithub(){
-  const input = document.getElementById('ghToken');
-  const token = input ? input.value.trim() : '';
-  if (!token) { toast('先填 GitHub 令牌'); if (input) input.focus(); return; }
-  toast('正在读取仓库…');
-  try {
-    const res = await fetch('https://api.github.com/user/repos?per_page=100&sort=pushed', {
-      headers: {'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json'}
+/* ===== GitHub 自动同步：新仓库入列 + 已有仓库的提交与发版变更 ===== */
+/* 令牌单独存放，不进 state，导出 JSON 时不会被带走 */
+const GH_STORE = 'progresstrack.gh';
+function ghCfg(){
+  try{ return JSON.parse(localStorage.getItem(GH_STORE) || '{}') || {}; }catch(e){ return {}; }
+}
+function ghCfgSet(patch){
+  const o = Object.assign(ghCfg(), patch);
+  try{ localStorage.setItem(GH_STORE, JSON.stringify(o)); }catch(e){}
+  return o;
+}
+function ghToken(){ return ghCfg().token || ''; }
+
+async function ghApi(path, token){
+  const res = await fetch('https://api.github.com' + path, {
+    headers: {'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json'}
+  });
+  const remain = res.headers.get('X-RateLimit-Remaining');
+  if (!res.ok){
+    const e = new Error(res.status === 404 ? 'NOT_FOUND' : ('HTTP ' + res.status));
+    e.status = res.status; e.remain = remain;
+    throw e;
+  }
+  const data = await res.json();
+  return {data: data, remain: remain == null ? null : Number(remain)};
+}
+
+function ghLogPush(p, item){
+  if (!Array.isArray(p.ghLog)) p.ghLog = [];
+  const key = item.type + '|' + (item.sha || item.title);
+  if (p.ghLog.some(x => (x.type + '|' + (x.sha || x.title)) === key)) return false;
+  p.ghLog.unshift(item);
+  if (p.ghLog.length > 30) p.ghLog.length = 30;
+  return true;
+}
+
+/* 把一条仓库变更写进项目：既落 ghLog，也落一条更新记录，健康度与周期随之推进 */
+function ghRecord(p, item, opts){
+  const isNew = !p.updates || !p.updates.length;
+  const added = ghLogPush(p, item);
+  if (added && !isNew){
+    p.updates.push({
+      ts: item.ts || iso(Date.now()), author: 'GitHub',
+      text: item.type === 'release' ? ('GitHub 发布 ' + item.ver + '：' + item.title) : ('GitHub 提交 ' + (item.title || '')),
+      delta: 0, progress: Math.round(actual(p))
     });
-    if (!res.ok) { toast('读取失败：HTTP ' + res.status); return; }
-    const data = await res.json();
-    if (!Array.isArray(data)) { toast('返回格式异常'); return; }
-    const repos = data.filter(r => !r.fork && r.name !== 'Like6666666666').map(normRepo);
-    let added = 0;
-    repos.forEach((r, i) => {
-      if (state.projects.some(p => p.repo === r.u)) return;
-      const p = repoToProject(r, Date.now() % 100000 + i);
-      state.projects.push(p);
-      ensureSteps(p, 0);
-      added++;
+    if (p.updates.length > 60) p.updates.splice(0, p.updates.length - 60);
+  }
+  p.gh = p.gh || {};
+  p.gh.seen = false;          // 有未看过的变更，列表里出提示
+}
+function ghMarkSeen(p){ if (p.gh) p.gh.seen = true; saveState(); }
+
+/* 列表里的更新提示：未看过的 GitHub 变更才显示 */
+function ghBadge(p){
+  if (!p.gh || p.gh.seen !== false) return '';
+  const v = p.gh.version ? ' ' + p.gh.version : '';
+  return '<span class="gh-badge">GitHub 有更新' + v + '</span>';
+}
+
+/* 详情页的仓库动态面板 */
+function ghPanel(p){
+  const items = (p.ghLog || []).slice(0, 8);
+  const list = items.length ? '<div class="gh-list">' + items.map(function(g){
+    const t = g.type === 'release' ? '发布' : (g.type === 'new' ? '新增' : '提交');
+    const cls = g.type === 'release' ? ' rel' : (g.type === 'new' ? ' new' : '');
+    const when = g.at ? fmtDate(g.at) : fmtDate(g.ts);
+    return '<div class="gh-item">' +
+      '<span class="gh-type' + cls + '">' + t + '</span>' +
+      '<div class="gh-body"><div class="gh-title">' + esc(g.title || '') + '</div>' +
+      '<div class="gh-meta"><span>' + when + '</span>' +
+      (g.sha ? '<span>' + esc(g.sha) + '</span>' : '') +
+      (g.ver ? '<span>' + esc(g.ver) + '</span>' : '') +
+      (g.url ? '<a href="' + esc(g.url) + '" target="_blank" rel="noopener">查看</a>' : '') +
+      '</div></div></div>';
+  }).join('') + '</div>'
+    : '<div class="gh-empty">还没有拉取过这个仓库的动态。保存令牌后点右上角「拉取最新」。</div>';
+  return '<div class="panel span12">' +
+    '<div class="panel-head"><h3>仓库动态</h3>' +
+    '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' +
+    '<span class="ph-sub">' + (p.gh && p.gh.version ? ('当前版本 ' + esc(p.gh.version) + ' · ') : '') +
+    (p.gh && p.gh.checkedAt ? ('核对 ' + rel(new Date(p.gh.checkedAt).getTime())) : '未同步') +
+    (p.gh && p.gh.msg ? (' · 最新提交「' + esc(p.gh.msg.slice(0, 28)) + '」') : '') + '</span>' +
+    '<button class="gh-row-btn" data-gh-sync-one="' + p.id + '">拉取最新</button>' +
+    '</div></div>' +
+    '<div class="panel-body" style="padding:0">' + list + '</div></div>';
+}
+
+async function ghDeepCheck(p, r, token, ctx){
+  const full = r.f || (p.repo || '').replace('https://github.com/', '');
+  const base = {full: full, pushedAt: r.pushed_at || '', checkedAt: iso(Date.now()), url: r.html_url || p.repo};
+  let changed = false;
+  try{
+    const c = await ghApi('/repos/' + full + '/commits?per_page=5', token);
+    if (c.remain != null) ctx.remain = c.remain;
+    const list = Array.isArray(c.data) ? c.data : [];
+    if (list.length){
+      const head = list[0];
+      const sha = head.sha;
+      if (p.gh && p.gh.sha && p.gh.sha !== sha){
+        // 只记上次之后的新提交，最多 5 条
+        let i = 0;
+        for (; i < list.length && list[i].sha !== p.gh.sha; i++){
+          const cm = list[i];
+          const title = (cm.commit && cm.commit.message || '').split('\n')[0].slice(0, 90);
+          ghRecord(p, {ts: iso(Date.now()), type: 'commit', title: title, sha: cm.sha.slice(0, 7),
+            url: cm.html_url, at: cm.commit && cm.commit.author && cm.commit.author.date});
+          ctx.commits++;
+        }
+        if (i === 0) i = 1;   // 上次的 sha 已滚出前 5 条，至少记一条最新的
+        if (!i) i = 1;
+        changed = true;
+      } else if (!p.gh || !p.gh.sha){
+        // 首次建档：只记最新一条，不刷屏
+        const title = (head.commit && head.commit.message || '').split('\n')[0].slice(0, 90);
+        ghLogPush(p, {ts: iso(Date.now()), type: 'commit', title: title, sha: head.sha.slice(0, 7),
+          url: head.html_url, at: head.commit && head.commit.author && head.commit.author.date});
+        changed = true;
+      }
+      base.sha = sha;
+      base.msg = (list[0].commit && list[0].commit.message || '').split('\n')[0].slice(0, 90);
+      base.at = list[0].commit && list[0].commit.author && list[0].commit.author.date;
+      base.author = list[0].commit && list[0].commit.author && list[0].commit.author.name;
+      base.branch = 'main';
+    }
+  }catch(err){
+    if (err.message === 'NOT_FOUND'){ /* 空仓库或刚建，没有提交 */ }
+    else if (err.status === 403 || err.status === 429){ ctx.limited = true; }
+    else { ctx.fail++; }
+  }
+  if (!ctx.limited){
+    try{
+      const rel = await ghApi('/repos/' + full + '/releases/latest', token);
+      if (rel.remain != null) ctx.remain = rel.remain;
+      const tag = rel.data && rel.data.tag_name;
+      if (tag){
+        if (p.gh && p.gh.version && p.gh.version !== tag){
+          ghRecord(p, {ts: iso(Date.now()), type: 'release', title: (rel.data.name || tag), ver: tag,
+            url: rel.data.html_url});
+          ctx.releases++; changed = true;
+        }
+        base.version = tag;
+        base.releaseUrl = rel.data.html_url;
+      }
+    }catch(err){
+      if (err.status === 403 || err.status === 429) ctx.limited = true;
+      /* 404 = 还没发过版，正常 */
+    }
+  }
+  p.gh = Object.assign(p.gh || {}, base);
+  return changed;
+}
+
+/* 主入口。opts: {ui:true 手动, quiet:true 后台静默, token} */
+async function syncGithub(opts){
+  opts = opts || {};
+  const token = opts.token || ghToken();
+  if (!token){
+    if (opts.ui){ toast('先在设置里保存一次 GitHub 令牌'); }
+    return {error: 'no_token'};
+  }
+  const ctx = {added: 0, updated: 0, commits: 0, releases: 0, fail: 0, limited: false, deepped: 0, remain: null};
+  if (opts.ui) toast('正在读取仓库…');
+  try{
+    const res = await ghApi('/user/repos?per_page=100&sort=pushed', token);
+    if (res.remain != null) ctx.remain = res.remain;
+    if (!Array.isArray(res.data)) throw new Error('返回格式异常');
+    const repos = res.data.filter(r => !r.fork && r.name !== 'Like6666666666').map(normRepo);
+
+    for (const r of repos){
+      if (ctx.limited) break;
+      const p = state.projects.find(x => x.repo === r.u || (x.gh && x.gh.full === r.f));
+      if (!p){
+        const np = repoToProject(r, Date.now() % 100000 + ctx.added);
+        np.gh = {full: r.f, url: r.u, pushedAt: r.pAt || '', version: ''};
+        np.ghLog = [];
+        state.projects.push(np);
+        ensureSteps(np, 0);
+        ghLogPush(np, {ts: iso(Date.now()), type: 'new', title: '新增仓库，已纳入追踪', url: r.u});
+        ctx.added++;
+        continue;
+      }
+      // 首次接入的仓库先获取基线，避免把历史提交全灌进来
+      const baseline = !p.gh || !p.gh.checkedAt;
+      const moved = !p.gh || !p.gh.pushedAt || (r.pAt && p.gh.pushedAt !== r.pAt);
+      if (!moved && !baseline) continue;
+      if (ctx.remain != null && ctx.remain < 6){ ctx.limited = true; break; }
+      ctx.deepped++;
+      try{
+        const changed = await ghDeepCheck(p, r, token, ctx);
+        p.gh.pushedAt = r.pAt || p.gh.pushedAt;
+        if (changed) ctx.updated++;
+      }catch(e){ ctx.fail++; }
+    }
+
+    state.gh = Object.assign({}, state.gh || {}, {
+      lastSync: iso(Date.now()), added: ctx.added, updated: ctx.updated,
+      commits: ctx.commits, releases: ctx.releases, fail: ctx.fail,
+      repos: repos.length, limited: ctx.limited
     });
     saveState();
-    render(false);
-    toast(added ? `新增 ${added} 个仓库，已纳入追踪` : '没有新仓库，清单已是最新');
-  } catch (e) {
-    toast('同步失败：' + (e && e.message ? e.message : '网络或令牌问题'));
+    if (opts.ui || ctx.added || ctx.updated) render(false);
+
+    const bits = [];
+    if (ctx.added) bits.push('新增 ' + ctx.added + ' 个仓库');
+    if (ctx.updated) bits.push(ctx.updated + ' 个项目有改动');
+    if (ctx.commits) bits.push(ctx.commits + ' 条提交');
+    if (ctx.releases) bits.push(ctx.releases + ' 个新版本');
+    if (ctx.limited) bits.push('接口配额已用尽，稍后再试');
+    if (opts.ui) toast(bits.length ? ('同步完成：' + bits.join('，')) : '已是最新，没有新改动');
+    return ctx;
+  }catch(e){
+    const msg = e && e.message === 'HTTP 401' ? '令牌无效或已过期' : ('同步失败：' + (e && e.message ? e.message : '网络问题'));
+    if (opts.ui || !opts.quiet) toast(msg);
+    return {error: msg};
   }
+}
+
+/* 单个项目手动拉取：不看 pushed_at，直接查最近提交与最新 Release */
+async function syncOneProject(pid){
+  const p = state.projects.find(x => x.id === pid);
+  if (!p) return;
+  if (!p.repo){ toast('这个项目没有关联仓库'); return; }
+  const token = ghToken();
+  if (!token){ toast('先在设置页保存 GitHub 令牌'); return; }
+  const full = (p.gh && p.gh.full) || p.repo.replace(/^https:\/\/github\.com\//, '');
+  const ctx = {commits:0, releases:0, fail:0, limited:false, remain:null};
+  toast('正在拉取 ' + p.name + ' 的仓库动态…');
+  try{
+    const changed = await ghDeepCheck(p, {f:full, u:p.repo, pAt:(p.gh && p.gh.pushedAt) || ''}, token, ctx);
+    p.gh.seen = true;
+    saveState(); render(false);
+    if (ctx.limited) toast('接口配额已用尽，稍后再试');
+    else toast(changed || ctx.commits || ctx.releases
+      ? ('已更新：' + ctx.commits + ' 条提交，' + ctx.releases + ' 个版本')
+      : '没有新改动');
+  }catch(e){ toast('拉取失败：' + (e && e.message ? e.message : '网络问题')); }
+}
+
+/* 启动时与定时器触发的后台同步 */
+function ghAutoDue(){
+  const c = ghCfg();
+  if (!c.auto || !c.token) return false;
+  const every = (c.interval || 30) * 60 * 1000;
+  const last = state.gh && state.gh.lastSync ? new Date(state.gh.lastSync).getTime() : 0;
+  return Date.now() - last > every;
+}
+let ghTimer = null;
+function initGhSync(){
+  if (ghTimer) clearInterval(ghTimer);
+  ghTimer = setInterval(function(){
+    if (document.hidden) return;
+    if (ghAutoDue()) syncGithub({quiet: true});
+  }, 5 * 60 * 1000);
+  if (ghAutoDue()) setTimeout(function(){ syncGithub({quiet: true}); }, 2500);
 }
 
 /* ===== 状态与持久化 ===== */
@@ -791,6 +1045,7 @@ if (!state.filter) state.filter = {domain:'all', status:'all', q:'', level:'all'
 if (!state.filter.level) state.filter.level = 'all';
 if (!Array.isArray(state.closed)) state.closed = [];
 if (!Array.isArray(state.notes)) state.notes = [];
+if (!state.gh || typeof state.gh !== 'object') state.gh = {};
 state.projects.forEach(function(p){ ensureSteps(p); });
 
 /* 老版本留下的演示数据：9 个项目、id 为 p1..p9、没有仓库字段 */
@@ -820,7 +1075,7 @@ function saveState(){
 }
 
 /* ===== 版本与实时更新（下载源写死，不做任何配置） ===== */
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 const UPDATE_SRC = Object.freeze({
   repo: 'Like6666666666/progress-tracker',
   api: 'https://api.github.com/repos/Like6666666666/progress-tracker/releases/latest',
@@ -1209,7 +1464,7 @@ function projectTable(now){
     const gapCls = dev > 0.5 ? 'neg' : (dev < -0.5 ? 'pos' : 'zero');
     const barCls = h.level === 'ok' ? 'ok' : (h.level === 'warn' ? 'warn' : 'bad');
     return `<tr class="row" data-goto="${p.id}" tabindex="0">
-      <td><div class="p-name">${esc(p.name)}</div><div class="p-meta">${esc(p.owner)} · ${CYCLES[p.cycle].name}更新 · 工序 ${si.done}/${si.n}</div></td>
+      <td><div class="p-name">${esc(p.name)}${ghBadge(p)}</div><div class="p-meta">${esc(p.owner)} · ${CYCLES[p.cycle].name}更新 · 工序 ${si.done}/${si.n}</div></td>
       <td><span class="dom"><span class="dot" style="background:${DOMAINS[p.domain].color}"></span>${DOMAINS[p.domain].name}</span></td>
       <td><div class="prog">
           <div class="prog-bar"><span class="${barCls}" style="width:${Math.round(h.act)}%"></span><i style="left:${Math.max(0,Math.min(98,Math.round(h.plan)))}%"></i></div>
@@ -1274,7 +1529,7 @@ function viewProjects(){
     const gapCls = dev > 0.5 ? 'neg' : (dev < -0.5 ? 'pos' : 'zero');
     const barCls = h.level;
     return `<tr class="row" data-goto="${p.id}" tabindex="0">
-      <td><div class="p-name">${esc(p.name)}</div><div class="p-meta">起 ${fmtDate(p.start)} · 止 ${fmtDate(p.due)} · 工序 ${si.done}/${si.n}</div></td>
+      <td><div class="p-name">${esc(p.name)}${ghBadge(p)}</div><div class="p-meta">起 ${fmtDate(p.start)} · 止 ${fmtDate(p.due)} · 工序 ${si.done}/${si.n}</div></td>
       <td><span class="dom"><span class="dot" style="background:${DOMAINS[p.domain].color}"></span>${DOMAINS[p.domain].name}</span></td>
       <td>${esc(p.owner)}</td>
       <td><div class="prog">
@@ -1400,6 +1655,10 @@ function viewAlerts(){
 
 /* ===== 视图：模板与数据 ===== */
 function viewSettings(){
+  const ghConf = ghCfg();
+  const hasToken = !!(ghConf.token || '');
+  const tracked = state.projects.filter(p => p.repo);
+  const ghStat = state.gh || {};
   const domRows = Object.keys(DOMAINS).map(k => {
     const t = TEMPLATES[k];
     const n = state.projects.filter(p => p.domain === k).length;
@@ -1463,39 +1722,60 @@ function viewSettings(){
   </div>
 
   <div class="panel" style="margin-top:10px">
-    <div class="panel-head"><h3>GitHub 项目</h3><span class="ph-sub">共 ${GH_REPOS.length} 个仓库已内置</span></div>
+    <div class="panel-head"><h3>GitHub 同步</h3><span class="ph-sub">新仓库自动建档 · 提交与发版变更入账</span></div>
     <div class="panel-body">
-      <p class="hint" style="font-size:12.5px;line-height:1.7;margin-bottom:10px">
-        打包进安装包的仓库清单来自你的 GitHub 账号，用仓库名、描述、创建时间、最近推送时间与主要语言生成项目，排期从导入日起算 90 天，进度为 0，等你按实际填写。
+      <p class="hint" style="font-size:12.5px;line-height:1.75;margin-bottom:10px">
+        存一次个人访问令牌后，应用会按设定间隔拉取你账号下的仓库：<b>新仓库</b>自动建成项目（排期从当天起算 90 天）；
+        <b>已追踪仓库</b>只在“最近推送时间”变化时才去查最新提交与最新 Release，把变更写进该项目的「仓库动态」与更新记录，节省接口配额。
       </p>
+      <div class="gh-sync-line" style="margin-bottom:10px">
+        <span><i class="gh-dot ${hasToken && ghConf.auto ? '' : 'idle'}"></i>${hasToken && ghConf.auto ? '自动同步已开' : '自动同步关闭'}</span>
+        <span>上次同步 ${ghStat.lastSync ? rel(new Date(ghStat.lastSync).getTime()) : '从未'}</span>
+        <span>已追踪 ${tracked.length} 个仓库</span>
+        ${ghStat.lastSync ? `<span>上次新增 ${ghStat.added || 0} · 有改动 ${ghStat.updated || 0} · 提交 ${ghStat.commits || 0} · 新版本 ${ghStat.releases || 0}</span>` : ''}
+        ${ghStat.limited ? '<span style="color:var(--warn)">上次接口配额不足，已提前收手</span>' : ''}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+        <input id="ghToken" type="password" autocomplete="off"
+          placeholder="${hasToken ? '已保存令牌，粘贴新的可覆盖' : 'ghp_...（需 repo 权限）'}"
+          style="height:34px;border:1px solid var(--line);border-radius:2px;padding:0 10px;min-width:240px;font-size:12.5px">
+        <button class="btn line" data-gh-save>保存令牌</button>
+        <button class="btn primary" data-gh-sync>立即同步</button>
+        <button class="btn line" data-gh-clear ${hasToken ? '' : 'disabled'}>清除令牌</button>
+      </div>
+      <div class="gh-sync-line" style="margin-bottom:12px">
+        <label class="gh-switch"><input type="checkbox" data-gh-auto ${ghConf.auto ? 'checked' : ''}>每
+          <select data-gh-int style="font-size:12px;padding:3px 5px;border:1px solid var(--line);border-radius:2px">
+            ${[15, 30, 60, 180].map(m => `<option value="${m}" ${(ghConf.interval || 30) === m ? 'selected' : ''}>${m < 60 ? m + ' 分钟' : (m / 60) + ' 小时'}</option>`).join('')}
+          </select>自动同步一次
+        </label>
+        <span>令牌只存本机 localStorage，不进代码、不进导出的 JSON</span>
+      </div>
       <div class="tbl-wrap">
         <table class="grid-table">
-          <thead><tr><th style="width:34%">仓库</th><th style="width:16%">语言</th><th style="width:16%">最近推送</th><th style="width:14%;text-align:right">已追踪</th></tr></thead>
-          <tbody>${GH_REPOS.map(r => {
-            const tracked = state.projects.filter(p => p.repo === r.u).length;
+          <thead><tr><th style="width:30%">已追踪仓库</th><th style="width:12%">版本</th><th style="width:26%">最新提交</th><th style="width:14%">核对时间</th><th style="width:10%;text-align:right">操作</th></tr></thead>
+          <tbody>${tracked.length ? tracked.map(p => {
+            const g = p.gh || {};
             return `<tr>
-              <td><div style="font-size:12.5px">${esc(ghTitle(r))}</div><div style="font-size:11px;color:var(--muted)">${esc(r.f)}</div></td>
-              <td style="font-size:12px">${esc(r.l || '—')}</td>
-              <td style="font-size:12px">${esc(r.p)}</td>
-              <td style="text-align:right;font-size:12px">${tracked ? '是' : '否'}</td>
+              <td><div style="font-size:12.5px">${esc(p.name)}</div><div style="font-size:11px;color:var(--muted)">${esc((p.repo || '').replace('https://github.com/', ''))}</div></td>
+              <td style="font-size:12px">${esc(g.version || '—')}</td>
+              <td style="font-size:11.5px;color:var(--ink2)">${g.msg ? esc(g.msg.slice(0, 34)) : '<span style="color:var(--muted)">未拉取</span>'}</td>
+              <td style="font-size:11.5px;color:var(--muted)">${g.checkedAt ? rel(new Date(g.checkedAt).getTime()) : '—'}</td>
+              <td style="text-align:right"><button class="gh-row-btn" data-gh-sync-one="${p.id}">拉取</button></td>
             </tr>`;
-          }).join('')}</tbody>
+          }).join('') : '<tr><td colspan="5" style="padding:18px;text-align:center;color:var(--muted);font-size:12px">还没有带仓库的项目。保存令牌后点「立即同步」。</td></tr>'}</tbody>
         </table>
       </div>
-      <p class="hint" style="margin-top:10px">要拉取最新仓库，填一次个人访问令牌（只存本机，不进代码）后点同步。</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
-        <input id="ghToken" type="password" placeholder="ghp_..." autocomplete="off"
-          style="height:34px;border:1px solid var(--line);border-radius:2px;padding:0 10px;min-width:220px;font-size:12.5px">
-        <button class="btn line" data-gh-sync>从 GitHub 同步</button>
-      </div>
+      <p class="hint" style="margin-top:10px">内置清单里的 ${GH_REPOS.length} 个仓库是首启种子；同步后以你账号下实际存在的仓库为准，新建的仓库不需要再改代码。</p>
     </div>
   </div>
   <div class="panel" style="margin-top:10px">
     <div class="panel-head"><h3>关于“实时”的范围</h3></div>
     <div class="panel-body">
       <p class="hint" style="font-size:12.5px;line-height:1.75">
-        当前版本是本地实时：任务进度、打卡记录一经修改，健康度、偏差、预警立即重算，时钟与相对时间按秒刷新，数据落盘到本机。<br>
-        尚未实现的是外部系统的真实数据接入——Git / CI / PLM / ERP / 考勤等系统的自动同步需要服务端与接口授权，属于下一阶段。届时本页的规则与视图可原样复用，只替换数据来源。
+        本地实时：任务进度、打卡记录一经修改，健康度、偏差、预警立即重算，时钟与相对时间按秒刷新，数据落盘到本机。<br>
+        GitHub 已接入：新仓库自动建档，已追踪仓库在推送时间变化时拉取最新提交与 Release，写成仓库动态与更新记录。走公开 API 的个人令牌，只读仓库元数据与提交标题。<br>
+        CI / PLM / ERP / 考勤等系统仍未接入，需要各自的服务端授权，属于下一阶段；届时沿用现有的规则与视图，只替换数据来源。
       </p>
     </div>
   </div>`;
@@ -1845,6 +2125,7 @@ function viewDetail(p){
         <span>${CYCLES[p.cycle].name}更新 · 最近 <span data-ts="${d(lastUpd.ts)}">${rel(d(lastUpd.ts))}</span></span>
         <span>待处理预警 ${myAlerts.length} 条</span>
         ${p.repo ? `<a class="repo-link" href="${esc(p.repo)}" target="_blank" rel="noopener">GitHub 仓库</a>` : ''}
+        ${(p.gh && p.gh.version) ? `<span class="gh-badge tag">${esc(p.gh.version)}</span>` : ''}
       </div>
     </div>
     <div class="score">
@@ -1908,6 +2189,8 @@ function viewDetail(p){
       <div class="panel-head"><h3>更新记录</h3><span class="ph-sub">${p.updates.length} 条</span></div>
       <div class="panel-body" style="padding:0">${updates}</div>
     </div>
+
+    ${ghPanel(p)}
 
     <div class="panel span12">
       <div class="panel-head">
@@ -2789,6 +3072,7 @@ function render(withScroll){
     if (!p) { view.innerHTML = `<div class="empty">找不到这个项目。</div>`; return; }
     view.innerHTML = viewDetail(p);
     mountDetailCharts(p);
+    if (p.gh && p.gh.seen === false) ghMarkSeen(p);
   } else if (r.view === 'projects') {
     view.innerHTML = viewProjects();
   } else if (r.view === 'cycles') {
@@ -2815,6 +3099,40 @@ function toast(msg){
 document.addEventListener('click', e => {
   if (e.target.closest('[data-update-check]')) { checkUpdate(true); return; }
   if (e.target.closest('[data-update-open]')) { openDownload(); return; }
+  const ghSync = e.target.closest('[data-gh-sync]');
+  if (ghSync) {
+    const t = document.getElementById('ghToken');
+    const v = t && t.value.trim();
+    if (v) ghCfgSet({token: v});
+    syncGithub({ui: true}); return;
+  }
+  if (e.target.closest('[data-gh-save]')) {
+    const t = document.getElementById('ghToken');
+    const v = t && t.value.trim();
+    if (!v) { toast('先粘贴令牌'); if (t) t.focus(); return; }
+    ghCfgSet({token: v}); toast('令牌已保存到本机'); render(false); return;
+  }
+  if (e.target.closest('[data-gh-clear]')) {
+    ghCfgSet({token: ''}); toast('已清除本机令牌'); render(false); return;
+  }
+  const one = e.target.closest('[data-gh-sync-one]');
+  if (one) { syncOneProject(one.getAttribute('data-gh-sync-one')); return; }
+});
+document.addEventListener('change', e => {
+  if (e.target.matches('[data-gh-auto]')) {
+    const on = e.target.checked;
+    ghCfgSet({auto: on});
+    if (on && !ghToken()) toast('自动同步已开，但还没有令牌');
+    else if (on) { toast('自动同步已开'); if (ghAutoDue()) syncGithub({quiet: true}); }
+    else toast('自动同步已关');
+    render(false);
+    return;
+  }
+  if (e.target.matches('[data-gh-int]')) {
+    ghCfgSet({interval: Number(e.target.value) || 30});
+    toast('同步间隔已改为每 ' + (Number(e.target.value) >= 60 ? (Number(e.target.value) / 60) + ' 小时' : e.target.value + ' 分钟'));
+    return;
+  }
 });
 window.addEventListener('hashchange', render);
 document.getElementById('searchInput').addEventListener('input', e => {
@@ -2833,6 +3151,7 @@ setInterval(() => {
 
 render();
 initUpdater();
+initGhSync();
 </script>
 </body>
 </html>
