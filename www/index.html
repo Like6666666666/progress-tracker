@@ -1090,8 +1090,38 @@ const UPDATE_SRC = Object.freeze({
   interval: 15 * 60 * 1000
 });
 const UPD_KEY = 'progresstrack.update';
+const UPD_SKIP_KEY = 'progresstrack.update.skip';
+const UPD_DATA_KEY = '__au_data_backup__';
 let updInfo = null;
 let updTimer = null;
+
+/* 更新不清数据：下载前快照本机数据，新版本首次启动只补缺失的键 */
+function auSnapshot(){
+  const data={};let n=0;
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(!k||k===UPD_DATA_KEY||k===UPD_SKIP_KEY||k.indexOf(UPD_KEY)===0)continue;
+      data[k]=localStorage.getItem(k);n++;
+    }
+    localStorage.setItem(UPD_DATA_KEY,JSON.stringify({at:Date.now(),from:APP_VERSION,count:n,data}));
+  }catch(e){}
+  return n;
+}
+function auRestore(){
+  let b=null,n=0;
+  try{b=JSON.parse(localStorage.getItem(UPD_DATA_KEY)||'null');}catch(e){b=null;}
+  if(!b||!b.data)return 0;
+  for(const k in b.data){
+    if(!Object.prototype.hasOwnProperty.call(b.data,k))continue;
+    try{if(localStorage.getItem(k)===null){localStorage.setItem(k,b.data[k]);n++;}}catch(e){}
+  }
+  return n;
+}
+function auBackupCount(){
+  try{const b=JSON.parse(localStorage.getItem(UPD_DATA_KEY)||'null');return b&&b.count?b.count:0;}catch(e){return 0;}
+}
+function updSkipped(){return localStorage.getItem(UPD_SKIP_KEY)||'';}
 
 function detectPlatform(){
   const ua = (navigator.userAgent || '').toLowerCase();
@@ -1132,7 +1162,7 @@ function updStateText(){
 function renderUpdChip(){
   const b = document.getElementById('btnUpdate');
   if (!b) return;
-  const newer = updInfo && isNewer(updInfo.ver, APP_VERSION);
+  const newer = updInfo && isNewer(updInfo.ver, APP_VERSION) && updSkipped() !== updInfo.ver;
   b.hidden = !newer;
   if (newer) {
     b.textContent = '新版本 v' + updInfo.ver + ' · 下载';
@@ -1154,11 +1184,12 @@ function openDownload(e){
     const hit = UPDATE_SRC.assets.find(a => a[1] === t.platform);
     if (hit) target = assetUrl(t.ver, hit[2]);
   }
+  const n = auSnapshot();
   if (typeof window !== 'undefined' && window.open) {
     const w = window.open(target, '_blank', 'noopener');
     if (!w) location.href = target;
   } else { location.href = target; }
-  toast('正在打开 ' + (t.platform === 'web' ? '下载页' : '对应平台的安装包'));
+  toast('正在打开 ' + (t.platform === 'web' ? '下载页' : '对应平台的安装包') + '，已备份 ' + n + ' 项数据，更新后不会丢失');
 }
 async function checkUpdate(manual){
   const btn = document.querySelector('[data-update-check]');
@@ -1186,6 +1217,8 @@ async function checkUpdate(manual){
   }
 }
 function initUpdater(){
+  const restored = auRestore();
+  if (restored) setTimeout(() => toast('已恢复上次版本的 ' + restored + ' 项数据'), 800);
   const c = readUpdCache();
   if (c && c.ver) { updInfo = c; renderUpdChip(); }
   setTimeout(() => checkUpdate(false), 1500);
@@ -1712,7 +1745,9 @@ function viewSettings(){
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
         <button class="btn primary" data-update-check>立即检查</button>
         <button class="btn line" data-update-open>打开下载页</button>
+        <button class="btn line" data-update-skip ${(updInfo && isNewer(updInfo.ver, APP_VERSION)) ? '' : 'hidden'}>${updSkipped() && updSkipped() === (updInfo && updInfo.ver) ? '取消跳过' : '跳过此版本'}</button>
       </div>
+      <p class="hint" style="margin-bottom:10px">更新只替换程序本体，项目、排期与设置保存在本机，不会随更新清除（下载前会自动备份 ${auBackupCount() || 0} 项数据）。</p>
       <div class="tbl-wrap"><table class="grid-table">
         <thead><tr><th style="width:26%">平台</th><th>直链（版本号自动替换）</th></tr></thead>
         <tbody>${UPDATE_SRC.assets.map(a => `<tr><td>${a[0]}</td><td style="font-size:11.5px;color:var(--ink2);word-break:break-all">${assetUrl('{v}', a[2])}</td></tr>`).join('')}</tbody>
@@ -3098,6 +3133,14 @@ function toast(msg){
 
 document.addEventListener('click', e => {
   if (e.target.closest('[data-update-check]')) { checkUpdate(true); return; }
+  if (e.target.closest('[data-update-skip]')) {
+    const v = updInfo && updInfo.ver;
+    if (!v) return;
+    if (updSkipped() === v) { localStorage.removeItem(UPD_SKIP_KEY); toast('已取消跳过，v' + v + ' 会继续提示'); }
+    else { localStorage.setItem(UPD_SKIP_KEY, v); toast('已跳过 v' + v + '，本次不再提示'); }
+    renderUpdChip();
+    return;
+  }
   if (e.target.closest('[data-update-open]')) { openDownload(); return; }
   const ghSync = e.target.closest('[data-gh-sync]');
   if (ghSync) {
