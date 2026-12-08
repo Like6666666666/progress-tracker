@@ -476,6 +476,74 @@ ul{margin:0;padding:0;list-style:none}
 .flow-legend{display:flex; gap:14px; flex-wrap:wrap; font-size:11px; color:var(--muted); margin-top:8px}
 .flow-legend b{font-weight:400; display:inline-flex; align-items:center; gap:5px}
 .flow-legend .sw{width:10px;height:10px;border-radius:1px;display:inline-block}
+
+/* ---------- GitHub 监测台 ---------- */
+.kpi-row.six .kpi{display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start}
+.kpi-row.six .k-val{font-size:24px; white-space:nowrap}
+.kpi-row.six .k-val small{font-size:11px}
+.kpi-row.six{grid-template-columns:repeat(2,1fr)}
+@media(min-width:720px){ .kpi-row.six{grid-template-columns:repeat(3,1fr)} }
+@media(min-width:1180px){ .kpi-row.six{grid-template-columns:repeat(6,1fr)} }
+.ghx-repo{display:flex; flex-direction:column; gap:3px; min-width:0}
+.ghx-name{display:flex; align-items:center; gap:5px; font-size:12.6px; font-weight:600; min-width:0}
+.ghx-name .nm{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.ghx-mini-tag{flex:none; font-size:9.5px; font-weight:400; line-height:14px; height:15px; padding:0 4px;
+  border:1px solid var(--line); border-radius:2px; color:var(--muted); white-space:nowrap}
+.ghx-mini-tag.warn{color:var(--warn); border-color:#E6D3A8}
+.ghx-mini-tag.acc{color:var(--accent); border-color:#E7CBB8}
+.ghx-desc{font-size:10.8px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ghx-strip{display:flex; gap:1px; align-items:flex-end; height:10px; margin-top:2px; overflow:hidden}
+.ghx-cell{flex:1 1 0; width:auto; max-width:4px; min-width:1px; height:8px; border-radius:1px; background:#E9EEEB}
+.ghx-cell.l1{background:rgba(29,86,99,.28)}
+.ghx-cell.l2{background:rgba(29,86,99,.5)}
+.ghx-cell.l3{background:rgba(29,86,99,.74)}
+.ghx-cell.l4{background:var(--brand2)}
+.ghx-last{font-size:11.4px; line-height:1.45; color:var(--ink2); word-break:break-word;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.ghx-meta{font-size:10.4px; color:var(--muted); margin-top:2px; display:flex; gap:7px; flex-wrap:wrap; align-items:center}
+.ghx-num{font-size:15px; font-weight:600; letter-spacing:-.01em; line-height:1.2}
+.ghx-num small{font-size:10px; color:var(--muted); font-weight:400; margin-left:2px}
+.ghx-todo{display:flex; gap:10px; align-items:baseline; flex-wrap:wrap}
+.ghx-actions{display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end}
+.ghx-btn{height:24px; padding:0 7px; font-size:10.8px; border:1px solid var(--line); background:#fff;
+  border-radius:2px; color:var(--ink2); white-space:nowrap}
+.ghx-btn:hover{border-color:var(--brand2); color:var(--brand2)}
+.ghx-btn.on{background:var(--brand); color:#fff; border-color:var(--brand)}
+.ghx-btn.acc{color:var(--accent); border-color:#E7CBB8}
+.ghx-btn.acc:hover{border-color:var(--accent); color:var(--accent)}
+.ghx-link{display:inline-flex; align-items:center; gap:3px; font-size:10.8px; color:var(--brand2); text-decoration:none}
+.ghx-link:hover{text-decoration:underline}
+.ghx-note{font-size:11px; color:var(--muted); display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+.ghx-setup{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px}
+.ghx-setup input{height:34px; border:1px solid var(--line); border-radius:2px; padding:0 10px; min-width:230px; font-size:12.5px}
+.ghx-tips{display:flex; flex-direction:column}
+.ghx-tip{display:flex; gap:9px; padding:10px 13px; border-bottom:1px solid var(--line2); align-items:flex-start; font-size:11.8px}
+.ghx-tip:last-child{border-bottom:0}
+.ghx-tip .lv{flex:none; width:3px; align-self:stretch; border-radius:2px; margin-top:1px}
+.ghx-tip .lv.bad{background:var(--bad)} .ghx-tip .lv.warn{background:var(--warn)} .ghx-tip .lv.ok{background:var(--ok)}
+.ghx-tip b{font-weight:600}
+.ghx-tip .sub{display:block; color:var(--muted); font-size:10.5px; margin-top:2px}
+.ghx-kv{display:grid; grid-template-columns:repeat(2,1fr); gap:9px}
+.ghx-kv > div{background:var(--panel2); border:1px solid var(--line2); border-radius:2px; padding:8px 10px}
+.ghx-kv .ghx-num{font-size:16px}
+.ghx-legend{display:flex; gap:10px; font-size:10.5px; color:var(--muted); align-items:center; flex-wrap:wrap}
+.ghx-empty{padding:26px 14px; text-align:center; color:var(--muted); font-size:12px; line-height:1.7}
+
+@media(max-width:760px){
+  .ghx-table{display:block; border:none; min-width:0}
+  .ghx-table thead{display:none}
+  .ghx-table tbody{display:block}
+  .ghx-table tr{display:block; padding:11px 13px; border-bottom:1px solid var(--line2)}
+  .ghx-table tr:last-child{border-bottom:none}
+  .ghx-table td{display:block; width:auto !important; max-width:none; padding:0; border:none; vertical-align:top}
+  .ghx-table td[data-lab]::before{content:attr(data-lab); display:inline-block; min-width:56px; color:var(--muted); font-size:10.5px; letter-spacing:0}
+  .ghx-table .ghx-td-act{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .ghx-table .ghx-td-act .ghx-strip{flex:1 1 90px; min-width:80px}
+  .ghx-table .ghx-td-act .ghx-meta{margin-top:0}
+  .ghx-table .ghx-td-todo, .ghx-table .ghx-td-rel{display:inline-block; width:auto !important; margin-top:4px; margin-right:14px}
+  .ghx-table .ghx-td-todo .ghx-num{display:inline; font-size:13px}
+  .ghx-table .ghx-td-link{margin-top:8px}
+}
 </style>
 <link rel="stylesheet" href="mac-skin.css">
 <script src="mac-skin.js"></script>
@@ -1075,7 +1143,7 @@ function saveState(){
 }
 
 /* ===== 版本与实时更新（下载源写死，不做任何配置） ===== */
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 const UPDATE_SRC = Object.freeze({
   repo: 'Like6666666666/progress-tracker',
   api: 'https://api.github.com/repos/Like6666666666/progress-tracker/releases/latest',
@@ -1374,6 +1442,7 @@ const ROUTES = [
   {key:'projects', label:'项目清单', icon:'M4 6h16M4 12h16M4 18h10'},
   {key:'cycles',   label:'更新周期', icon:'M12 7v5l4 2M12 3a9 9 0 1 0 9 9'},
   {key:'alerts',   label:'预警中心', icon:'M12 3l9 16H3zM12 9v4M12 16v.5'},
+  {key:'github',   label:'GitHub 监测', icon:'M3 12h3.2l2.3-6 3.4 12 2.3-6H21'},
   {key:'settings', label:'模板与数据', icon:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v2M12 19v2M3 12h2M19 12h2'}
 ];
 
@@ -3089,6 +3158,733 @@ function flowExport(p){
   toast('已导出流程 JSON');
 }
 
+/* ===== GitHub 监测台 =====
+   只读监测 + 本机管理：只读 GitHub 数据、只改本机 state，不往仓库写任何东西。 */
+if (!state.ghRepos || typeof state.ghRepos !== 'object') state.ghRepos = {};
+if (!state.ghx || typeof state.ghx !== 'object') state.ghx = {};
+if (!state.ghxUi) state.ghxUi = {filter:'all', q:'', sort:'pushed'};
+if (!Array.isArray(state.ghWatch)) state.ghWatch = [];
+
+const GHX_STALE = 14;      // 超过多少天没有推送算停滞
+const GHX_ACT = 30;        // 活跃度回看天数
+
+function ghxNum(n){
+  n = Number(n) || 0;
+  if (n >= 1e8) return (n / 1e8).toFixed(1).replace(/\.0$/, '') + ' 亿';
+  if (n >= 1e4) return (n / 1e4).toFixed(1).replace(/\.0$/, '') + ' 万';
+  if (n >= 1000) return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return String(n);
+}
+function ghxSnaps(){
+  return Object.keys(state.ghRepos || {}).map(function(k){ return state.ghRepos[k]; }).filter(function(r){ return r && r.full; });
+}
+function ghxProjectOf(full, url){
+  return state.projects.find(function(p){
+    return p && ((p.gh && p.gh.full === full) || (url && p.repo === url));
+  });
+}
+function ghxActOf(arr){
+  const out = new Array(GHX_ACT).fill(0);
+  const now = new Date(); now.setHours(0,0,0,0);
+  const base = now.getTime() - (GHX_ACT - 1) * DAY;
+  (arr || []).forEach(function(cm){
+    const at = (cm && cm.commit && cm.commit.author && cm.commit.author.date) || cm.at;
+    if (!at) return;
+    const i = Math.floor((new Date(at).getTime() - base) / DAY);
+    if (i >= 0 && i < GHX_ACT) out[i]++;
+  });
+  return out;
+}
+function ghxRecent(act, days){
+  return (act || []).slice(-days).reduce(function(a,b){ return a + b; }, 0);
+}
+function ghxLevel(v){ return v <= 0 ? 0 : (v === 1 ? 1 : (v === 2 ? 2 : (v <= 4 ? 3 : 4))); }
+function ghxStyles(act){
+  return '<div class="ghx-strip" title="近 30 天提交">' + (act || new Array(GHX_ACT).fill(0)).map(function(v){
+    return '<i class="ghx-cell' + (v ? ' l' + ghxLevel(v) : '') + '"></i>';
+  }).join('') + '</div>';
+}
+function ghxIsBadCi(ci){ return !!(ci && /failure|timed_out|startup_failure/.test(ci.conclusion || '')); }
+function ghxIsStale(r){ return !!(r.pushedAt && (Date.now() - d(r.pushedAt)) > GHX_STALE * DAY); }
+function ghxTodoOf(r){ return (r.openIssues || 0) + (r.openPrs || 0); }
+
+function ghxFilterFn(f){
+  const now = Date.now();
+  return function(r){
+    if (f === 'watch') return state.ghWatch.indexOf(r.full) >= 0;
+    if (f === 'active') return !!(r.pushedAt && now - d(r.pushedAt) < 7 * DAY);
+    if (f === 'todo') return ghxTodoOf(r) > 0 || r.openIssues === null;
+    if (f === 'stale') return ghxIsStale(r);
+    if (f === 'ci') return ghxIsBadCi(r.ci);
+    if (f === 'none') return !ghxProjectOf(r.full, r.url);
+    return true;
+  };
+}
+function ghxCounts(){
+  const snaps = ghxSnaps();
+  const c = {all:snaps.length, watch:0, active:0, todo:0, stale:0, ci:0, none:0};
+  snaps.forEach(function(r){
+    if (state.ghWatch.indexOf(r.full) >= 0) c.watch++;
+    if (ghxFilterFn('active')(r)) c.active++;
+    if (ghxFilterFn('todo')(r)) c.todo++;
+    if (ghxIsStale(r)) c.stale++;
+    if (ghxIsBadCi(r.ci)) c.ci++;
+    if (!ghxProjectOf(r.full, r.url)) c.none++;
+  });
+  return c;
+}
+function ghxList(){
+  const ui = state.ghxUi || {};
+  const q = (ui.q || '').trim().toLowerCase();
+  const rows = ghxSnaps()
+    .filter(ghxFilterFn(ui.filter || 'all'))
+    .filter(function(r){
+      if (!q) return true;
+      return String((r.name || '') + ' ' + (r.desc || '') + ' ' + (r.lang || '')).toLowerCase().indexOf(q) >= 0;
+    });
+  const sort = ui.sort || 'pushed';
+  rows.sort(function(a, b){
+    if (sort === 'stars') return (b.stars || 0) - (a.stars || 0);
+    if (sort === 'todo') return ghxTodoOf(b) - ghxTodoOf(a);
+    if (sort === 'name') return String(a.name || '').localeCompare(String(b.name || ''));
+    return d(b.pushedAt || 0) - d(a.pushedAt || 0);
+  });
+  return rows;
+}
+
+/* ---- 抓取：仓库清单 + 每仓库的提交 / 待办 / 发版 / CI ---- */
+function ghxBase(r, prev){
+  return Object.assign({}, prev || {}, {
+    full: r.full_name,
+    name: r.name,
+    desc: (r.description || '').replace(/[?]{2,}/g, '').trim(),
+    lang: r.language || '',
+    private: !!r.private, fork: !!r.fork, archived: !!r.archived,
+    stars: r.stargazers_count || 0, forksCount: r.forks_count || 0,
+    sizeKb: r.size || 0, branch: r.default_branch || '',
+    pushedAt: r.pushed_at || '', createdAt: r.created_at || '', url: r.html_url || '',
+    hasIssues: r.has_issues !== false
+  });
+}
+
+async function ghxDetail(snap, token, ctx){
+  const full = snap.full;
+
+  /* 最近 30 天提交：一次拿到提交列表，既算活跃度也算最近提交 */
+  try{
+    const since = new Date(Date.now() - GHX_ACT * DAY).toISOString();
+    const c = await ghApi('/repos/' + full + '/commits?per_page=100&since=' + encodeURIComponent(since), token);
+    if (c.remain != null) ctx.remain = c.remain;
+    const arr = Array.isArray(c.data) ? c.data : [];
+    snap.act = ghxActOf(arr);
+    snap.commits = arr.slice(0, 12).map(function(cm){
+      const cmt = cm.commit || {};
+      return {
+        sha: (cm.sha || '').slice(0, 7),
+        msg: String((cmt.message || '').split('\n')[0] || '').slice(0, 90),
+        author: (cmt.author && cmt.author.name) || '',
+        at: (cmt.author && cmt.author.date) || ''
+      };
+    });
+    const head = arr[0];
+    snap.last = head ? {
+      sha: (head.sha || '').slice(0, 7),
+      msg: String(((head.commit && head.commit.message) || '').split('\n')[0] || '').slice(0, 90),
+      author: (head.commit && head.commit.author && head.commit.author.name) || '',
+      at: (head.commit && head.commit.author && head.commit.author.date) || ''
+    } : null;
+    ctx.commits += arr.length;
+  }catch(e){
+    if (e.status === 409 || e.status === 404 || e.status === 403 || e.status === 429){
+      snap.act = new Array(GHX_ACT).fill(0); snap.commits = []; snap.last = null;
+      if (e.status === 403 || e.status === 429){ ctx.limited = true; return; }
+    } else throw e;
+  }
+
+  /* 待办：一次拿 open issues（含 PR），拆成 Issue 与 PR 两类 */
+  if (ctx.limited) return;
+  try{
+    const is = await ghApi('/repos/' + full + '/issues?state=open&per_page=100', token);
+    const items = Array.isArray(is.data) ? is.data : [];
+    let oi = 0, op = 0, oldest = 0;
+    items.forEach(function(it){
+      if (it.pull_request) op++; else oi++;
+      const t = it.created_at ? new Date(it.created_at).getTime() : 0;
+      if (t && (!oldest || t < oldest)) oldest = t;
+    });
+    snap.openIssues = oi; snap.openPrs = op;
+    snap.openCapped = items.length >= 100;
+    snap.oldestOpen = oldest ? iso(oldest) : '';
+    ctx.issues += oi; ctx.prs += op;
+  }catch(e){
+    if (e.status === 410 || e.status === 404){ snap.openIssues = null; snap.openPrs = null; snap.oldestOpen = ''; }
+    else if (e.status === 403 || e.status === 429){ ctx.limited = true; return; }
+    else throw e;
+  }
+
+  /* 最新发版 */
+  if (ctx.limited) return;
+  try{
+    const rl = await ghApi('/repos/' + full + '/releases/latest', token);
+    const r0 = rl.data || {};
+    snap.release = r0.tag_name ? {tag:r0.tag_name, name:r0.name || '', at:r0.published_at || '', url:r0.html_url || ''} : null;
+    ctx.releases++;
+  }catch(e){
+    if (e.status === 404) snap.release = null;
+    else if (e.status === 403 || e.status === 429){ ctx.limited = true; return; }
+    else snap.release = null;
+  }
+
+  /* 最近一次 Actions 运行 */
+  try{
+    const ar = await ghApi('/repos/' + full + '/actions/runs?per_page=1', token);
+    const run = ar.data && ar.data.workflow_runs && ar.data.workflow_runs[0];
+    snap.ci = run ? {status:run.status || '', conclusion:run.conclusion || '', name:run.name || '',
+      url:run.html_url || '', at:run.created_at || '', branch:run.head_branch || ''} : null;
+  }catch(e){
+    if (e.status === 403 || e.status === 429){ ctx.limited = true; return; }
+    snap.ci = null;
+  }
+}
+
+async function ghxRefresh(opts){
+  opts = opts || {};
+  if (ghxRefresh._running){ if (opts.ui) toast('正在刷新，稍等一下'); return; }
+  const token = ghToken();
+  if (!token){ if (opts.ui) toast('先在设置页或本页保存 GitHub 令牌'); return {error:'no_token'}; }
+  ghxRefresh._running = true;
+  const ctx = {total:0, commits:0, issues:0, prs:0, releases:0, fail:0, limited:false, remain:null};
+  if (opts.ui) toast('正在刷新仓库监测数据…');
+  try{
+    const res = await ghApi('/user/repos?per_page=100&sort=pushed', token);
+    if (res.remain != null) ctx.remain = res.remain;
+    const list = Array.isArray(res.data) ? res.data : [];
+    const owner = (list.length && list[0].owner && list[0].owner.login) ? list[0].owner.login : '';
+    const repos = list.filter(function(r){ return r.name !== owner; });
+    ctx.total = repos.length;
+    const next = Object.assign({}, state.ghRepos);
+    let cursor = 0;
+    const workers = Math.min(3, Math.max(1, repos.length));
+    const work = async function(){
+      while (!ctx.limited){
+        const k = cursor++;
+        if (k >= repos.length) return;
+        if (ctx.remain != null && ctx.remain < 24){ ctx.limited = true; return; }
+        const r = repos[k];
+        const snap = ghxBase(r, state.ghRepos[r.full_name]);
+        try{
+          await ghxDetail(snap, token, ctx);
+          snap.ok = true; delete snap.err;
+        }catch(e){
+          snap.ok = false;
+          snap.err = (e && e.message) || 'ERR';
+          if (e && (e.status === 403 || e.status === 429)) ctx.limited = true;
+          else ctx.fail++;
+        }
+        snap.fetchedAt = iso(Date.now());
+        next[r.full_name] = snap;
+      }
+    };
+    await Promise.all(Array.from({length:workers}, work));
+    const keep = {};
+    repos.forEach(function(r){ if (next[r.full_name]) keep[r.full_name] = next[r.full_name]; });
+    state.ghRepos = keep;
+    state.ghx = {
+      at: iso(Date.now()), total: repos.length, remain: ctx.remain, limited: ctx.limited,
+      fail: ctx.fail, commits: ctx.commits, issues: ctx.issues, prs: ctx.prs, owner: owner
+    };
+    saveState();
+    if (parseRoute().view === 'github' || opts.ui) render(false);
+    if (opts.ui || !opts.silent){
+      const bits = [];
+      if (ctx.total) bits.push(ctx.total + ' 个仓库');
+      if (ctx.commits) bits.push(ctx.commits + ' 条近 30 天提交');
+      if (ctx.issues || ctx.prs) bits.push('待办 ' + (ctx.issues + ctx.prs) + ' 条');
+      if (ctx.limited) bits.push('接口配额不足，已提前收手');
+      if (ctx.fail) bits.push(ctx.fail + ' 个仓库读取失败');
+      toast(bits.length ? ('已刷新：' + bits.join('，')) : '账号下没有可监测的仓库');
+    }
+    return ctx;
+  }catch(e){
+    const msg = e && e.message === 'HTTP 401' ? '令牌无效或已过期' :
+      (e && e.message === 'HTTP 403' ? '接口被限流，稍后再试' : ('刷新失败：' + (e && e.message ? e.message : '网络问题')));
+    if (opts.ui || !opts.silent) toast(msg);
+    return {error: msg};
+  }finally{
+    ghxRefresh._running = false;
+  }
+}
+
+function ghxAutoSoon(){
+  const cfg = ghCfg();
+  if (!cfg.token || !cfg.auto) return;
+  if (ghxRefresh._running) return;
+  const at = state.ghx && state.ghx.at ? new Date(state.ghx.at).getTime() : 0;
+  const every = (cfg.interval || 30) * 60000;
+  if (Date.now() - at < every) return;
+  if (ghxAutoSoon._t) clearTimeout(ghxAutoSoon._t);
+  ghxAutoSoon._t = setTimeout(function(){ ghxAutoSoon._t = null; ghxRefresh({silent:true}); }, 800);
+}
+
+/* ---- 管理动作 ---- */
+function ghxWatch(full){
+  const i = state.ghWatch.indexOf(full);
+  if (i >= 0) state.ghWatch.splice(i, 1); else state.ghWatch.push(full);
+  saveState(); render(false);
+  toast(i >= 0 ? '已取消关注' : '已加入关注');
+}
+function ghxCopy(text){
+  try{
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ toast('已复制：' + text); },
+        function(){ toast('复制失败，请手动复制：' + text); });
+      return;
+    }
+  }catch(e){}
+  toast('复制失败，请手动复制：' + text);
+}
+function ghxLink(full){
+  const r = state.ghRepos[full];
+  if (!r){ toast('没有这个仓库的数据'); return; }
+  const opts = state.projects.map(function(p){
+    const tag = p.repo ? '（已关联 ' + String(p.repo).replace('https://github.com/', '') + '）' : '';
+    return '<option value="' + p.id + '">' + esc(p.name) + tag + '</option>';
+  }).join('');
+  openModal('关联仓库到项目', `
+    <div class="field" style="margin-bottom:10px"><label>仓库</label>
+      <p style="font-size:12.5px"><a class="ghx-link" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.full)}</a></p></div>
+    <div class="field" style="margin-bottom:10px"><label>选择项目</label>
+      <select id="ghxLinkPid">${opts}</select></div>
+    <p class="hint">关联后，这个仓库的提交与发版会写进项目的「仓库动态」；也可以取消后点行内「建档」新建一个项目。</p>`,
+    '关联', function(){
+      const sel = document.getElementById('ghxLinkPid');
+      const p = state.projects.find(function(x){ return x.id === sel.value; });
+      if (!p) return false;
+      p.repo = r.url;
+      p.gh = Object.assign(p.gh || {}, {full:r.full, url:r.url, pushedAt:r.pushedAt || '', seen:false});
+      ghLogPush(p, {ts:iso(Date.now()), type:'new', title:'关联仓库 ' + r.full, url:r.url});
+      if (p.updates && p.updates.length){
+        p.updates.push({ts:iso(Date.now()), author:'GitHub', text:'关联仓库 ' + r.full, delta:0, progress:Math.round(actual(p))});
+      }
+      saveState(); render(false);
+      toast('已关联到「' + p.name + '」');
+    });
+}
+function ghxNewProject(full){
+  const r = state.ghRepos[full];
+  if (!r){ toast('没有这个仓库的数据'); return; }
+  let idx = 1;
+  while (state.projects.some(function(p){ return p.id === 'g' + idx; })) idx++;
+  const seed = {n:r.name, f:r.full, d:r.desc, l:r.lang,
+    c:(r.createdAt || '').slice(0, 10), p:(r.pushedAt || '').slice(0, 10), u:r.url, s:r.sizeKb || 0};
+  const np = repoToProject(seed, idx - 1);
+  np.gh = {full:r.full, url:r.url, pushedAt:r.pushedAt || '', version:(r.release && r.release.tag) || '',
+    checkedAt:iso(Date.now()), seen:true, sha:(r.last && r.last.sha) || ''};
+  np.ghLog = [{ts:iso(Date.now()), type:'new', title:'由 GitHub 监测台建档', url:r.url}];
+  ensureSteps(np, 0);
+  state.projects.push(np);
+  saveState();
+  toast('已建档：' + np.name);
+  go('#/p/' + np.id);
+}
+function ghxUnlink(pid){
+  const p = state.projects.find(function(x){ return x.id === pid; });
+  if (!p) return;
+  p.repo = '';
+  delete p.gh;
+  p.ghLog = [];
+  saveState(); render(false);
+  toast('已解除「' + p.name + '」的仓库关联');
+}
+
+/* ---- 视图 ---- */
+function ghxCiPill(ci){
+  if (!ci) return '<span class="hint">—</span>';
+  const c = ci.conclusion || ci.status || '';
+  let cls = 'st-warn', txt = '运行中';
+  if (c === 'success'){ cls = 'st-ok'; txt = '通过'; }
+  else if (/failure|timed_out|startup_failure/.test(c)){ cls = 'st-bad'; txt = '失败'; }
+  else if (c === 'cancelled' || c === 'skipped' || c === 'neutral'){ cls = 'st-warn'; txt = '未通过'; }
+  else if (ci.status === 'completed'){ cls = 'st-warn'; txt = '已结束'; }
+  return '<span class="pill ' + cls + '" title="' + esc((ci.name || '') + ' ' + (ci.at || '')) + '"><span class="dot"></span>' + txt + '</span>';
+}
+function ghxRowHTML(r){
+  const p = ghxProjectOf(r.full, r.url);
+  const watched = state.ghWatch.indexOf(r.full) >= 0;
+  const act = r.act || new Array(GHX_ACT).fill(0);
+  const todo = ghxTodoOf(r);
+  const tags = [];
+  if (r.private) tags.push('<span class="ghx-mini-tag">私有</span>');
+  if (r.fork) tags.push('<span class="ghx-mini-tag">Fork</span>');
+  if (r.archived) tags.push('<span class="ghx-mini-tag warn">已归档</span>');
+  if (r.err) tags.push('<span class="ghx-mini-tag acc" title="' + esc(r.err) + '">读取失败</span>');
+  if (r.ci) tags.push('<span title="最近一次 Actions：' + esc((r.ci.name || '') + ' ' + (r.ci.at || '')) + '">' + ghxCiPill(r.ci) + '</span>');
+
+  const nameCell = '<div class="ghx-name"><span class="nm"><a class="ghx-link" href="' + esc(r.url) + '" target="_blank" rel="noopener">' +
+      esc(r.name) + '</a></span>' + tags.join('') + (watched ? '<span class="ghx-mini-tag acc">★ 关注</span>' : '') + '</div>' +
+    '<div class="ghx-desc">' + esc(r.desc || (r.lang ? '主要语言 ' + r.lang : '没有描述')) + '</div>';
+
+  const actCell = ghxStyles(act) +
+    '<div class="ghx-meta"><span>近 7 天 <b>' + ghxRecent(act, 7) + '</b> 次</span>' +
+    '<span>30 天 ' + ghxRecent(act, 30) + ' 次</span></div>';
+
+  const commitCell = '<div class="ghx-last">' + (r.last && r.last.msg ? esc(r.last.msg) : '<span class="hint">最近 30 天没有提交</span>') + '</div>' +
+    '<div class="ghx-meta">' +
+      (r.last && r.last.at ? '<span data-ts="' + d(r.last.at) + '">' + rel(d(r.last.at)) + '</span>' : '') +
+      (r.last && r.last.author ? '<span>' + esc(r.last.author) + '</span>' : '') +
+      (r.last && r.last.sha ? '<span>' + esc(r.last.sha) + '</span>' : '') +
+    '</div>';
+
+  const todoCell = r.openIssues === null
+    ? '<span class="hint">未启用</span>'
+    : '<div class="ghx-todo"><div class="ghx-num">' + (todo || 0) + '<small>条</small></div></div>' +
+      '<div class="ghx-meta"><span>Issue ' + (r.openIssues || 0) + '</span><span>PR ' + (r.openPrs || 0) + '</span>' +
+      (r.oldestOpen ? '<span>最早 ' + Math.floor((Date.now() - d(r.oldestOpen)) / DAY) + ' 天</span>' : '') + '</div>';
+
+  const relCell = r.release && r.release.tag
+    ? '<div style="font-size:11.6px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' +
+        '<a class="ghx-link" href="' + esc(r.release.url || r.url + '/releases') + '" target="_blank" rel="noopener">' + esc(r.release.tag) + '</a></div>' +
+      '<div class="ghx-meta">' + (r.release.at ? '<span data-ts="' + d(r.release.at) + '">' + rel(d(r.release.at)) + '</span>' : '') + '</div>'
+    : '<span class="hint">未发版</span>';
+
+  const linkCell = (p
+      ? '<a class="ghx-link" href="#/p/' + p.id + '" title="打开项目">' + esc(p.name) + '</a>'
+      : '<span class="hint">未关联</span>') +
+    '<div class="ghx-actions">' +
+      '<button class="ghx-btn" data-ghx-detail="' + esc(r.full) + '">详情</button>' +
+      (p ? '<button class="ghx-btn acc" data-ghx-unlink="' + p.id + '">解除</button>' :
+        '<button class="ghx-btn" data-ghx-link="' + esc(r.full) + '">关联</button>' +
+        '<button class="ghx-btn acc" data-ghx-newproj="' + esc(r.full) + '">建档</button>') +
+      '<button class="ghx-btn' + (watched ? ' on' : '') + '" data-ghx-watch="' + esc(r.full) +
+        '" title="' + (watched ? '取消关注' : '关注') + '">' + (watched ? '★' : '☆') + '</button>' +
+    '</div>';
+
+  return '<tr>' +
+    '<td style="width:29%">' + nameCell + '</td>' +
+    '<td class="ghx-td-act" data-lab="活跃">' + actCell + '</td>' +
+    '<td class="ghx-td-last" data-lab="最近提交">' + commitCell + '</td>' +
+    '<td class="ghx-td-todo" data-lab="待办">' + todoCell + '</td>' +
+    '<td class="ghx-td-rel" data-lab="发版">' + relCell + '</td>' +
+    '<td style="width:18%">' + linkCell + '</td>' +
+  '</tr>';
+}
+function ghxTable(rows){
+  if (!rows.length){
+    const any = ghxSnaps().length;
+    return '<div class="ghx-empty">' + (any
+      ? '没有符合当前筛选条件的仓库。把筛选切回「全部」，或清空搜索词。'
+      : '还没有监测数据。<br>保存令牌后点右上角「读取仓库」，约十几秒就能拿到全部仓库的提交、待办、发版与 CI 状态。') + '</div>';
+  }
+  return '<div class="tbl-wrap"><table class="grid-table ghx-table">' +
+    '<thead><tr>' +
+      '<th style="width:29%">仓库</th><th style="width:12%">近 30 天活跃</th><th style="width:22%">最近提交</th>' +
+      '<th style="width:10%">待办</th><th style="width:9%">发版</th><th style="width:18%">关联与操作</th>' +
+    '</tr></thead><tbody>' + rows.map(ghxRowHTML).join('') + '</tbody></table></div>';
+}
+function ghxPaint(){
+  const el = document.getElementById('ghxList');
+  if (!el) return;
+  const rows = ghxList();
+  el.innerHTML = ghxTable(rows);
+  const c = document.getElementById('ghxCount');
+  if (c) c.textContent = rows.length + ' / ' + ghxSnaps().length + ' 个仓库';
+}
+
+function ghxTips(){
+  const items = [];
+  ghxSnaps().forEach(function(r){
+    const p = ghxProjectOf(r.full, r.url);
+    if (ghxIsBadCi(r.ci)){
+      items.push({lv:'bad', title:'CI 失败：' + r.name,
+        sub:(r.ci.name || '工作流') + ' · ' + (r.ci.branch ? '分支 ' + r.ci.branch + ' · ' : '') + (r.ci.at ? rel(d(r.ci.at)) : ''),
+        url:r.ci.url || r.url});
+    }
+    if (ghxIsStale(r) && p && actual(p) < 100){
+      items.push({lv:'warn', title:'停滞 ' + Math.floor((Date.now() - d(r.pushedAt)) / DAY) + ' 天：' + r.name,
+        sub:'关联项目「' + p.name + '」进度 ' + Math.round(actual(p)) + '%，最近推送 ' + rel(d(r.pushedAt)),
+        url:r.url});
+    }
+    if (r.oldestOpen && (Date.now() - d(r.oldestOpen)) > 7 * DAY && ghxTodoOf(r) > 0){
+      items.push({lv:'warn', title:r.name + ' 有长期未处理的待办',
+        sub:'最早一条已挂 ' + Math.floor((Date.now() - d(r.oldestOpen)) / DAY) + ' 天，共 ' + ghxTodoOf(r) + ' 条 Issue / PR',
+        url:r.url + '/issues'});
+    }
+  });
+  const order = {bad:0, warn:1, ok:2};
+  items.sort(function(a, b){ return order[a.lv] - order[b.lv]; });
+  return items.slice(0, 6);
+}
+
+function viewGithub(){
+  const token = ghToken();
+  const cfg = ghCfg();
+  const snaps = ghxSnaps();
+  const st = state.ghx || {};
+  const counts = ghxCounts();
+  const ui = state.ghxUi || {};
+
+  const stars = snaps.reduce(function(s, r){ return s + (r.stars || 0); }, 0);
+  const todo = snaps.reduce(function(s, r){ return s + ghxTodoOf(r); }, 0);
+  const week = snaps.reduce(function(s, r){ return s + ghxRecent(r.act, 7); }, 0);
+  const relN = snaps.filter(function(r){ return r.release && r.release.at && (Date.now() - d(r.release.at)) < 30 * DAY; }).length;
+  const privateN = snaps.filter(function(r){ return r.private; }).length;
+
+  const filterLabels = [
+    ['all', '全部'], ['active', '有更新'], ['todo', '待办'], ['stale', '停滞'],
+    ['ci', 'CI 失败'], ['none', '未关联'], ['watch', '关注']
+  ];
+  const chips = filterLabels.map(function(f){
+    const n = counts[f[0]] || 0;
+    return '<button class="chip' + ((ui.filter || 'all') === f[0] ? ' on' : '') + '" data-ghx-filter="' + f[0] + '">' +
+      f[1] + '<span style="opacity:.6">' + n + '</span></button>';
+  }).join('');
+
+  const setup = !token ? `
+  <div class="panel" style="margin-bottom:10px">
+    <div class="panel-head"><h3>接入 GitHub</h3><span class="ph-sub">只读公开数据 · 令牌只存本机</span></div>
+    <div class="panel-body">
+      <p class="hint" style="margin-bottom:9px">保存一次个人访问令牌（勾选 <b>repo</b> 权限），就能看到账号下全部仓库的提交、待办、发版与 CI 状态。也可以在「模板与数据 → GitHub 同步」里保存，两处共用同一个令牌。</p>
+      <div class="ghx-setup">
+        <input id="ghxToken" type="password" autocomplete="off" placeholder="ghp_...（需 repo 权限）">
+        <button class="btn primary" data-ghx-save>保存并读取</button>
+      </div>
+      <p class="hint">令牌不会写进代码、也不会进导出的 JSON。</p>
+    </div>
+  </div>` : '';
+
+  const tips = ghxTips();
+  const tipBody = tips.length ? '<div class="ghx-tips">' + tips.map(function(t){
+    return '<div class="ghx-tip"><span class="lv ' + t.lv + '"></span><div style="min-width:0">' +
+      '<b><a class="ghx-link" href="' + esc(t.url) + '" target="_blank" rel="noopener" style="color:inherit">' + esc(t.title) + '</a></b>' +
+      '<span class="sub">' + esc(t.sub) + '</span></div></div>';
+  }).join('') + '</div>'
+    : '<div class="ghx-empty">暂无需要处理的信号。<br>CI 失败、停滞超过 ' + GHX_STALE + ' 天、Issue / PR 挂超过 7 天时会出现在这里。</div>';
+
+  return `
+  <div class="page-head">
+    <div>
+      <h2>GitHub 监测</h2>
+      <p class="sub">${snaps.length} 个仓库 · 上次刷新 ${st.at ? rel(new Date(st.at).getTime()) : '从未'}${
+        st.remain != null ? ' · 接口配额剩余 ' + st.remain : ''}${st.limited ? ' · 上次配额不足已提前收手' : ''}</p>
+    </div>
+    <div class="ghx-top" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button class="btn primary" data-ghx-refresh>${snaps.length ? '刷新数据' : '读取仓库'}</button>
+      <button class="btn line" data-ghx-sync>同步到项目</button>
+      ${st.owner ? '<button class="btn line" data-ghx-open="https://github.com/' + esc(st.owner) + '">打开 GitHub</button>' : ''}
+    </div>
+  </div>
+
+  ${setup}
+
+  <div class="kpi-row six">
+    <div class="kpi brand">
+      <div class="k-lab">在监测仓库</div>
+      <div class="k-val">${snaps.length}<small>个</small></div>
+      <div class="k-foot">私有 ${privateN} · Fork ${snaps.filter(function(r){return r.fork;}).length}</div>
+    </div>
+    <div class="kpi">
+      <div class="k-lab">总星标</div>
+      <div class="k-val">${ghxNum(stars)}</div>
+      <div class="k-foot">所有仓库合计</div>
+    </div>
+    <div class="kpi ${todo ? 'warn' : ''}">
+      <div class="k-lab">待办 Issue / PR</div>
+      <div class="k-val">${todo}<small>条</small></div>
+      <div class="k-foot">${counts.todo} 个仓库有待办</div>
+    </div>
+    <div class="kpi">
+      <div class="k-lab">近 7 天提交</div>
+      <div class="k-val">${ghxNum(week)}<small>次</small></div>
+      <div class="k-foot">按最近 30 天提交统计</div>
+    </div>
+    <div class="kpi ${counts.stale ? 'bad' : 'ok'}">
+      <div class="k-lab">停滞仓库</div>
+      <div class="k-val">${counts.stale}<small>个</small></div>
+      <div class="k-foot">超过 ${GHX_STALE} 天没有推送</div>
+    </div>
+    <div class="kpi">
+      <div class="k-lab">近 30 天发版</div>
+      <div class="k-val">${relN}<small>个</small></div>
+      <div class="k-foot">最近一次发版在 30 天内</div>
+    </div>
+  </div>
+
+  <div class="split">
+    <div class="panel">
+      <div class="panel-head" style="flex-wrap:wrap;gap:8px">
+        <h3>仓库监测</h3>
+        <span class="ph-sub" id="ghxCount">${ghxList().length} / ${snaps.length} 个仓库</span>
+      </div>
+      <div class="panel-body" style="padding:9px 13px;border-bottom:1px solid var(--line2);display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+        <div class="filters">${chips}</div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <input data-ghx-q value="${esc(ui.q || '')}" placeholder="搜索仓库 / 描述 / 语言"
+            style="height:28px;border:1px solid var(--line);border-radius:14px;padding:0 10px;font-size:12px;width:170px;background:#fff">
+          <select data-ghx-sort style="height:28px;border:1px solid var(--line);border-radius:14px;padding:0 8px;font-size:12px;background:#fff">
+            ${[['pushed','按最近推送'],['todo','按待办数'],['stars','按星标'],['name','按名称']].map(function(o){
+              return '<option value="' + o[0] + '"' + ((ui.sort || 'pushed') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+            }).join('')}
+          </select>
+        </div>
+      </div>
+      <div id="ghxList">${ghxTable(ghxList())}</div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>监测提示</h3><span class="ph-sub">${tips.length ? tips.length + ' 条需要处理' : '无异常'}</span></div>
+      <div class="panel-body" style="padding:0">${tipBody}</div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:10px">
+    <div class="panel-head"><h3>提交趋势</h3><span class="ph-sub">全部仓库近 30 天 · 按提交作者日期</span></div>
+    <div class="panel-body" style="padding:8px 6px 4px"><div class="chart" id="ghxChart"></div></div>
+  </div>
+
+  <div class="panel" style="margin-top:10px">
+    <div class="panel-body" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+      <div class="ghx-legend">
+        <span>消耗接口：仓库清单 1 次 + 每仓库最多 4 次</span>
+        <span>自动刷新 ${cfg.auto ? '已开 · 每 ' + ((cfg.interval || 30) >= 60 ? ((cfg.interval || 30) / 60) + ' 小时' : (cfg.interval || 30) + ' 分钟') : '关闭（可在设置页开启）'}</span>
+      </div>
+      <button class="btn line sm" data-nav="settings">去设置页</button>
+    </div>
+  </div>`;
+}
+
+function mountGhxChart(){
+  const snaps = ghxSnaps();
+  const total = new Array(GHX_ACT).fill(0);
+  const labels = [];
+  const now = new Date(); now.setHours(0,0,0,0);
+  for (let i = GHX_ACT - 1; i >= 0; i--){
+    const t = now.getTime() - i * DAY;
+    const dt = new Date(t);
+    labels.push((dt.getMonth() + 1) + '/' + dt.getDate());
+  }
+  snaps.forEach(function(r){
+    (r.act || []).forEach(function(v, i){ if (i < GHX_ACT) total[i] += v; });
+  });
+  const empty = total.every(function(v){ return !v; });
+  mountChart('ghxChart', {
+    grid:{left:38, right:12, top:16, bottom:26},
+    tooltip: Object.assign(tip(), {trigger:'axis', formatter:function(ps){
+      const p = ps && ps[0];
+      return (p ? p.name + '：' + p.value + ' 次提交' : '');
+    }}),
+    xAxis:{type:'category', data:labels, boundaryGap:true,
+      axisLine:AXIS.axisLine, axisTick:AXIS.axisTick,
+      axisLabel:Object.assign({}, AXIS.axisLabel, {interval:4})},
+    yAxis:{type:'value', minInterval:1, splitLine:AXIS.splitLine, axisLabel:AXIS.axisLabel},
+    series:[{
+      type:'bar', data:total, barMaxWidth:9,
+      itemStyle:{color:'#1D5663', borderRadius:[2,2,0,0]},
+      emphasis:{itemStyle:{color:'#C0562F'}}
+    }],
+    graphic: empty ? [{type:'text', left:'center', top:'middle',
+      style:{text:'还没有提交数据，先刷新一次', fill:'#6E7A7B', fontSize:12}}] : []
+  });
+}
+
+function ghxOpenDetail(full){
+  const r = state.ghRepos[full];
+  if (!r){ toast('没有这个仓库的数据，先刷新'); return; }
+  const p = ghxProjectOf(r.full, r.url);
+  const watched = state.ghWatch.indexOf(r.full) >= 0;
+  const cm = (r.commits || []).slice(0, 8);
+  const links = [];
+  links.push('<a class="ghx-btn" style="display:inline-flex;align-items:center;text-decoration:none" href="' + esc(r.url) + '" target="_blank" rel="noopener">仓库</a>');
+  if (r.hasIssues !== false) links.push('<a class="ghx-btn" style="display:inline-flex;align-items:center;text-decoration:none" href="' + esc(r.url) + '/issues" target="_blank" rel="noopener">Issues</a>');
+  links.push('<a class="ghx-btn" style="display:inline-flex;align-items:center;text-decoration:none" href="' + esc(r.url) + '/pulls" target="_blank" rel="noopener">PR</a>');
+  links.push('<a class="ghx-btn" style="display:inline-flex;align-items:center;text-decoration:none" href="' + esc(r.url) + '/actions" target="_blank" rel="noopener">Actions</a>');
+  links.push('<a class="ghx-btn" style="display:inline-flex;align-items:center;text-decoration:none" href="' + esc(r.url) + '/releases" target="_blank" rel="noopener">Releases</a>');
+
+  const commitList = cm.length ? cm.map(function(c){
+    return '<div class="gh-item"><span class="gh-type">' + esc(c.sha) + '</span><div class="gh-body">' +
+      '<div class="gh-title">' + esc(c.msg) + '</div>' +
+      '<div class="gh-meta">' + (c.author ? '<span>' + esc(c.author) + '</span>' : '') +
+      (c.at ? '<span>' + rel(d(c.at)) + '</span>' : '') + '</div></div></div>';
+  }).join('') : '<div class="gh-empty">最近 30 天没有提交</div>';
+
+  const body = `
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+      <span class="ghx-mini-tag">${esc(r.lang || '未标注语言')}</span>
+      ${r.private ? '<span class="ghx-mini-tag">私有</span>' : '<span class="ghx-mini-tag">公开</span>'}
+      ${r.fork ? '<span class="ghx-mini-tag">Fork</span>' : ''}
+      ${r.archived ? '<span class="ghx-mini-tag warn">已归档</span>' : ''}
+      <span class="hint">默认分支 ${esc(r.branch || '—')} · 更新于 ${r.pushedAt ? rel(d(r.pushedAt)) : '—'}</span>
+    </div>
+    <p class="hint" style="margin-bottom:10px">${esc(r.desc || '没有描述')}</p>
+    <div class="ghx-kv" style="margin-bottom:10px">
+      <div><div class="hint">星标</div><div class="ghx-num">${ghxNum(r.stars)}</div></div>
+      <div><div class="hint">分叉</div><div class="ghx-num">${ghxNum(r.forksCount)}</div></div>
+      <div><div class="hint">待办</div><div class="ghx-num">${r.openIssues === null ? '—' : ghxTodoOf(r)}<small>条</small></div></div>
+      <div><div class="hint">仓库大小</div><div class="ghx-num">${ghxNum(Math.round((r.sizeKb || 0) / 1024))}<small>MB</small></div></div>
+    </div>
+    <div class="panel" style="border-color:var(--line2);margin-bottom:10px">
+      <div class="panel-head" style="padding:8px 10px"><h3 style="font-size:12px">最近提交</h3><span class="ph-sub">近 30 天</span></div>
+      <div class="panel-body flush"><div class="gh-list">${commitList}</div></div>
+    </div>
+    <div class="ghx-kv" style="margin-bottom:12px">
+      <div><div class="hint">最新发版</div><div class="ghx-num" style="font-size:13px">${r.release && r.release.tag ? esc(r.release.tag) : '未发版'}</div>
+        <div class="ghx-meta">${r.release && r.release.at ? rel(d(r.release.at)) : ''}</div></div>
+      <div><div class="hint">最近 CI</div><div style="margin-top:3px">${ghxCiPill(r.ci)}</div>
+        <div class="ghx-meta">${r.ci && r.ci.at ? esc((r.ci.name || '') + ' · ' + rel(d(r.ci.at))) : '没有运行记录'}</div></div>
+    </div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap">
+      ${links.join('')}
+      <button class="ghx-btn" data-ghx-copy="${esc(r.url + '.git')}">复制 clone 地址</button>
+      <button class="ghx-btn${watched ? ' on' : ''}" data-ghx-watch="${esc(r.full)}">${watched ? '取消关注' : '关注'}</button>
+      ${p
+        ? '<button class="ghx-btn acc" data-ghx-unlink="' + p.id + '">解除关联</button>'
+        : '<button class="ghx-btn" data-ghx-link="' + esc(r.full) + '">关联项目</button>' +
+          '<button class="ghx-btn acc" data-ghx-newproj="' + esc(r.full) + '">新建项目</button>'}
+    </div>`;
+  openModal(r.name + ' · 仓库详情', body, '关闭', function(){ return true; });
+}
+
+/* ---- 事件 ---- */
+document.addEventListener('click', function(e){
+  if (e.target.closest('[data-ghx-refresh]')){ ghxRefresh({ui:true}); return; }
+  if (e.target.closest('[data-ghx-save]')){
+    const t = document.getElementById('ghxToken');
+    const v = t && t.value.trim();
+    if (!v){ toast('先粘贴令牌'); if (t) t.focus(); return; }
+    ghCfgSet({token: v, auto: true});
+    toast('令牌已保存，开始读取仓库…');
+    render(false);
+    ghxRefresh({ui:true});
+    return;
+  }
+  if (e.target.closest('[data-ghx-sync]')){ syncGithub({ui:true}); return; }
+  const open = e.target.closest('[data-ghx-open]');
+  if (open){ const u = open.getAttribute('data-ghx-open'); try{ window.open(u, '_blank'); }catch(err){ toast(u); } return; }
+  const det = e.target.closest('[data-ghx-detail]');
+  if (det){ ghxOpenDetail(det.getAttribute('data-ghx-detail')); return; }
+  const w = e.target.closest('[data-ghx-watch]');
+  if (w){ const f = w.getAttribute('data-ghx-watch'); closeModal(); ghxWatch(f); return; }
+  const l = e.target.closest('[data-ghx-link]');
+  if (l){ ghxLink(l.getAttribute('data-ghx-link')); return; }
+  const n = e.target.closest('[data-ghx-newproj]');
+  if (n){ const f = n.getAttribute('data-ghx-newproj'); closeModal(); ghxNewProject(f); return; }
+  const u = e.target.closest('[data-ghx-unlink]');
+  if (u){ const pid = u.getAttribute('data-ghx-unlink'); closeModal(); ghxUnlink(pid); return; }
+  const c = e.target.closest('[data-ghx-copy]');
+  if (c){ ghxCopy(c.getAttribute('data-ghx-copy')); return; }
+  const f = e.target.closest('[data-ghx-filter]');
+  if (f){ state.ghxUi.filter = f.getAttribute('data-ghx-filter'); saveState(); render(false); return; }
+});
+document.addEventListener('change', function(e){
+  if (e.target.matches('[data-ghx-sort]')){
+    state.ghxUi.sort = e.target.value; saveState(); render(false);
+  }
+});
+document.addEventListener('input', function(e){
+  if (e.target.matches('[data-ghx-q]')){
+    state.ghxUi.q = e.target.value; ghxPaint();
+  }
+});
+
 /* __VIEWS_MARKER__ */
 
 /* ===== 启动 ===== */
@@ -3114,6 +3910,10 @@ function render(withScroll){
     view.innerHTML = viewCycles();
   } else if (r.view === 'alerts') {
     view.innerHTML = viewAlerts();
+  } else if (r.view === 'github') {
+    view.innerHTML = viewGithub();
+    mountGhxChart();
+    ghxAutoSoon();
   } else if (r.view === 'settings') {
     view.innerHTML = viewSettings();
   } else {
